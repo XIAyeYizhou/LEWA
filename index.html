@@ -1,18 +1,27 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#000000">
-<meta name="description" content="X 风格的字卡聊天：支持字卡分类与去重、回复设置、拼字卡、主动消息、独立动态页、个人主页背景、相册、表情包、语音字卡、拍一拍和红包。">
-<title>字卡 · X</title>
+<meta name="description" content="Soul·X：手机字卡聊天，支持自定义头像与聊天背景、引用回复、收藏、语音字卡、批量导入和备份。">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Soul·X">
+<meta name="application-name" content="Soul·X">
+<meta name="format-detection" content="telephone=no">
+<title>Soul·X</title>
 <script>
 try{var savedTheme=localStorage.getItem('x-card-chat-theme');if(savedTheme==='light'||savedTheme==='dark')document.documentElement.dataset.theme=savedTheme;}catch(e){}
 </script>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23000'/%3E%3Cpath d='M44 16h6l-13 15 15 20h-12l-9-12-11 12h-6l14-16-14-19h12l8 11zm-2 31h3L25 19h-3z' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
 <style>
 /* =========================================================
-   字卡 · X  —  X (Twitter) dark theme, single-file app
+   Soul·X  —  mobile-first card chat
    ========================================================= */
 :root{
   color-scheme:dark;
@@ -252,6 +261,12 @@ svg.icon.fill{fill:currentColor;stroke:none}
 .empty-card h2{font-size:24px;font-weight:800;letter-spacing:-.02em}
 .empty-card p{color:var(--muted);font-size:14px;line-height:1.7;margin-top:8px}
 .empty-card .btn-primary{margin-top:20px}
+.empty-settings-link{
+  display:flex;align-items:center;justify-content:center;gap:5px;
+  margin:13px auto 0;font-size:10.5px;color:var(--muted);font-weight:650;
+}
+.empty-settings-link:hover{color:var(--blue)}
+.empty-settings-link .icon{width:13px;height:13px}
 .chat-view{display:flex;flex-direction:column;height:100%;min-height:0}
 .chat-head{
   flex:none;min-height:66px;display:flex;align-items:center;gap:11px;
@@ -259,6 +274,8 @@ svg.icon.fill{fill:currentColor;stroke:none}
   background:var(--head-bg);backdrop-filter:blur(14px);z-index:15;
 }
 .chat-head .back-btn{display:none}
+#chatAvatar{cursor:pointer}
+.msg-avatar{border:0;padding:0;cursor:pointer}
 .chat-title{flex:1;min-width:0}
 .chat-title h2{
   font-size:16px;font-weight:800;line-height:1.25;
@@ -273,6 +290,13 @@ svg.icon.fill{fill:currentColor;stroke:none}
 .messages{
   flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;
   padding:20px 24px 10px;scroll-behavior:smooth;
+  background-repeat:no-repeat;background-size:cover;background-position:center;
+}
+.messages.has-chat-bg{
+  background-image:linear-gradient(rgba(0,0,0,.56),rgba(0,0,0,.62)),var(--chat-bg);
+}
+html[data-theme="light"] .messages.has-chat-bg{
+  background-image:linear-gradient(rgba(255,255,255,.7),rgba(255,255,255,.76)),var(--chat-bg);
 }
 .day-sep{display:flex;justify-content:center;margin:8px 0 20px}
 .day-sep span{
@@ -307,37 +331,73 @@ svg.icon.fill{fill:currentColor;stroke:none}
   opacity:0;transition:opacity .15s ease;line-height:1;
 }
 .msg-meta .icon{width:13px;height:13px}
-.msg:hover .msg-meta{opacity:1}
+.msg:hover .msg-meta,.msg:focus-within .msg-meta{opacity:1}
 .msg.me .msg-meta{color:#5d6d7a}
+.msg-more{
+  width:24px;height:20px;border-radius:7px;display:grid;place-items:center;
+  color:inherit;opacity:.72;margin-left:1px;
+}
+.msg-more:hover{background:var(--hover);opacity:1}
+.msg-more .icon{width:14px;height:14px}
+.msg-flash .bubble,.msg-flash .card-bubble,.msg-flash .sticker-msg,.msg-flash .redpacket-msg{
+  animation:msgFlash 1.2s ease;
+}
+@keyframes msgFlash{0%,100%{box-shadow:none}25%,65%{box-shadow:0 0 0 3px var(--blue-soft),0 0 0 1px var(--blue)}}
+.quote-block{
+  align-self:stretch;max-width:100%;margin-bottom:5px;padding:7px 10px;border-radius:10px;
+  border-left:3px solid var(--blue);background:var(--bg-elev);
+  text-align:left;color:var(--text-soft);font-size:11.5px;line-height:1.45;
+  display:flex;flex-direction:column;gap:2px;
+}
+.quote-block strong{font-size:10.5px;color:var(--blue);font-weight:800}
+.quote-block span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.msg.me .quote-block{background:rgba(29,155,240,.12);border-left-color:rgba(255,255,255,.62);color:rgba(255,255,255,.88)}
+.msg.me .quote-block strong{color:#fff}
+.recall-event{
+  display:flex;justify-content:center;margin:5px 0 13px;
+}
+.recall-event span{
+  font-size:11px;color:var(--muted);background:var(--bg-elev);
+  border-radius:999px;padding:4px 11px;
+}
+.composer-quote{
+  display:flex;align-items:center;gap:8px;padding:7px 10px;
+  border:1px solid var(--line);border-bottom:0;border-radius:12px 12px 0 0;
+  background:var(--bg-soft);margin:0 0 -1px;
+}
+.composer-quote[hidden]{display:none}
+.composer-quote-mark{
+  width:25px;height:25px;border-radius:8px;display:grid;place-items:center;
+  color:var(--blue);background:var(--blue-soft);flex:none;
+}
+.composer-quote-mark .icon{width:14px;height:14px}
+.composer-quote-copy{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.composer-quote-copy strong{font-size:10.5px;color:var(--blue);font-weight:800}
+.composer-quote-copy span{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.composer-quote > button{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;color:var(--muted)}
+.composer-quote > button:hover{background:var(--hover);color:var(--text)}
+.composer-quote > button .icon{width:13px;height:13px}
 .card-bubble{
-  width:min(310px,100%);min-width:220px;border-radius:18px;
-  border:1px solid #353a40;background:#0c0f12;overflow:hidden;
-  box-shadow:0 8px 24px rgba(0,0,0,.22);
+  width:auto;min-width:0;max-width:100%;border-radius:18px 18px 18px 5px;
+  border:1px solid #262a2e;background:var(--bg-elev);
+  padding:10px 15px;box-shadow:none;overflow:visible;
+  font-size:15px;line-height:1.55;white-space:normal;
+  overflow-wrap:anywhere;word-break:break-word;
 }
 .msg.me .card-bubble{
-  background:linear-gradient(155deg,#102432 0%,#0b1820 60%,#0b0f13 100%);
-  border-color:rgba(29,155,240,.45);
+  background:var(--blue);border-color:transparent;color:#fff;
+  border-radius:18px 18px 5px 18px;
 }
-.card-bubble-head{
-  display:flex;align-items:center;gap:8px;padding:11px 13px 0;
-  font-size:10.5px;color:#8895a0;letter-spacing:.05em;font-weight:700;
-}
-.card-bubble-head .icon{width:13px;height:13px;color:var(--blue)}
-
 .card-bubble-text{
-  padding:12px 14px 13px;font-size:16px;line-height:1.55;font-weight:500;
+  padding:0;font-size:15px;line-height:1.55;font-weight:400;
   white-space:pre-wrap;overflow-wrap:anywhere;
 }
-.card-bubble.voice-only .card-bubble-text{
-  color:#aab6c0;font-size:13px;padding-bottom:4px;
+.card-bubble .voice-player{margin:8px 0 0}
+.msg.me .card-bubble .voice-player{
+  background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.18);color:#fff;
 }
-.card-bubble-cat{
-  display:inline-flex;align-items:center;gap:5px;margin:0 13px 11px;
-  padding:3px 8px;border-radius:999px;background:rgba(255,255,255,.055);
-  font-size:10.5px;color:#9ba8b3;
-}
-.card-bubble-cat i{width:5px;height:5px;border-radius:50%;background:var(--c,var(--blue));display:block}
-.card-bubble .voice-player{margin:0 9px 10px}
+.msg.me .card-bubble .vp-time{color:rgba(255,255,255,.85)}
+.msg.me .card-bubble .vp-wave i{background:rgba(255,255,255,.82)}
 .sticker-wrap{max-width:70%;display:flex;flex-direction:column;align-items:flex-start}
 .msg.me .sticker-wrap{align-items:flex-end}
 .sticker-msg{
@@ -448,7 +508,7 @@ svg.icon.fill{fill:currentColor;stroke:none}
 .composer-tip{text-align:center;font-size:10.5px;color:#46515a;margin-top:6px}
 .tools-picker{width:min(382px,calc(100% - 32px))}
 .tool-grid{
-  display:grid;grid-template-columns:repeat(4,1fr);gap:7px;
+  display:grid;grid-template-columns:repeat(3,1fr);gap:7px;
   padding:8px 12px 14px;
 }
 .tool-btn{
@@ -581,16 +641,24 @@ html[data-theme="light"] .tool-ico{background:#fff}
 .lib-head p{font-size:12px;color:var(--muted);margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lib-body{
   flex:1;min-height:0;display:flex;flex-direction:column;gap:11px;
-  overflow-y:auto;padding:15px 17px 20px;
+  overflow:hidden;padding:15px 17px 12px;
 }
+.lib-add-row{display:flex;gap:7px;flex:none}
 .add-card-btn{
-  flex:none;height:43px;border-radius:999px;background:var(--blue);color:#fff;
+  flex:1;height:43px;border-radius:999px;background:var(--blue);color:#fff;
   display:flex;align-items:center;justify-content:center;gap:7px;
   font-size:13.5px;font-weight:800;
   transition:background .15s ease,transform .12s ease;
 }
 .add-card-btn .icon{width:18px;height:18px}
 .add-card-btn:hover{background:var(--blue-hover);transform:translateY(-1px)}
+.lib-batch-btn{
+  height:43px;padding:0 12px;border-radius:999px;border:1px solid var(--line-strong);
+  display:flex;align-items:center;justify-content:center;gap:4px;color:var(--text-soft);background:var(--bg-elev);
+  font-size:11px;font-weight:750;flex:none;
+}
+.lib-batch-btn .icon{width:15px;height:15px}
+.lib-batch-btn:hover{color:var(--blue);border-color:var(--blue)}
 .lib-tools{display:flex;align-items:center;gap:8px;flex:none}
 .lib-search{
   flex:1;height:38px;border-radius:999px;background:var(--bg-elev);
@@ -617,10 +685,16 @@ html[data-theme="light"] .tool-ico{background:#fff}
 .cat-dot{width:6px;height:6px;border-radius:50%;background:var(--c,var(--blue));flex:none}
 .cat-chip .n{font-size:9.5px;opacity:.55;font-variant-numeric:tabular-nums}
 .cat-chip.active .n{opacity:.65}
-.lib-list{display:flex;flex-direction:column;gap:8px;flex:1;min-height:80px}
+.lib-list{
+  display:flex;flex-direction:column;gap:8px;flex:1;min-height:0;
+  overflow-y:auto;overscroll-behavior:contain;padding-right:2px;
+  scrollbar-width:thin;scrollbar-color:var(--line-strong) transparent;
+}
+.lib-list::-webkit-scrollbar{width:5px}
+.lib-list::-webkit-scrollbar-thumb{background:var(--line-strong);border-radius:999px}
 .lib-card{
   position:relative;border:1px solid #2c3136;border-radius:15px;
-  background:#0a0c0e;overflow:hidden;
+  background:#0a0c0e;overflow:hidden;flex:none;
   transition:border-color .15s ease,background .15s ease,transform .12s ease;
 }
 .lib-card:hover{border-color:#474e55;background:#101316;transform:translateY(-1px)}
@@ -806,6 +880,8 @@ dialog.modal::backdrop{
 .voice-upload-link:hover{text-decoration:underline}
 .voice-empty-note{font-size:10px;color:#4f5b65;line-height:1.55}
 .contact-form-head{display:flex;align-items:center;gap:14px;margin-bottom:6px}
+.contact-avatar-actions{display:flex;gap:12px;margin-top:6px}
+.avatar img{width:100%;height:100%;object-fit:cover;display:block;border-radius:inherit}
 .contact-preview-lg{width:62px;height:62px;font-size:23px;flex:none}
 .contact-form-say{font-size:11.5px;color:var(--muted);line-height:1.6}
 .color-row{display:flex;flex-wrap:wrap;gap:8px}
@@ -905,6 +981,21 @@ dialog.confirm{width:min(400px,calc(100vw - 32px))}
 .settings-item .si-copy{flex:1;min-width:0}
 .settings-item strong{display:block;font-size:13px;font-weight:650}
 .settings-item span{display:block;font-size:10.5px;color:var(--muted);margin-top:2px;line-height:1.5}
+.favorites-list{display:flex;flex-direction:column;gap:7px}
+.fav-section{font-size:10.5px;font-weight:800;color:var(--muted);letter-spacing:.05em;margin:8px 2px 2px}
+.fav-section:first-child{margin-top:0}
+.fav-row{
+  width:100%;text-align:left;display:flex;gap:9px;padding:10px 11px;
+  border:1px solid var(--line);border-radius:12px;background:var(--bg-soft);
+}
+.fav-row:hover{border-color:var(--blue);background:var(--blue-soft)}
+.fav-avatar{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;flex:none;color:#fff;font-size:11px;font-weight:800;background:linear-gradient(140deg,var(--a,#333a41),var(--b,#121518));overflow:hidden}
+.fav-avatar img{width:100%;height:100%;object-fit:cover;border-radius:inherit}
+.fav-copy{flex:1;min-width:0}
+.fav-copy strong{display:block;font-size:11.5px;color:var(--text)}
+.fav-copy span{display:block;font-size:10px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fav-copy em{display:block;font-style:normal;font-size:11.5px;color:var(--text-soft);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fav-empty{text-align:center;color:var(--muted);font-size:11.5px;line-height:1.8;padding:26px 10px}
 .settings-item.danger{color:#ff6b6b}
 .settings-item.danger .icon{color:#ff6b6b}
 .note-box{
@@ -1018,10 +1109,8 @@ html[data-theme="light"] .msg-meta{color:#8899a6}
 html[data-theme="light"] .msg.me .msg-meta{color:#8899a6}
 html[data-theme="light"] .bubble{background:#eff3f4;border-color:#e1e8ed;color:#0f1419}
 html[data-theme="light"] .msg.me .bubble{background:var(--blue);border-color:transparent;color:#fff}
-html[data-theme="light"] .card-bubble{background:#f7f9f9;border-color:#e1e8ed;box-shadow:0 7px 22px rgba(15,20,25,.06)}
-html[data-theme="light"] .msg.me .card-bubble{background:linear-gradient(155deg,#e8f5fe 0%,#f5fbff 65%,#ffffff 100%);border-color:#b9dff7}
-html[data-theme="light"] .card-bubble-head{color:#536471}
-html[data-theme="light"] .card-bubble.voice-only .card-bubble-text{color:#536471}
+html[data-theme="light"] .card-bubble{background:#eff3f4;border-color:#e1e8ed;color:#0f1419}
+html[data-theme="light"] .msg.me .card-bubble{background:var(--blue);border-color:transparent;color:#fff}
 html[data-theme="light"] .voice-player{background:rgba(15,20,25,.045);border-color:rgba(15,20,25,.07)}
 html[data-theme="light"] .vp-wave i{background:#b9c6cf}
 html[data-theme="light"] .vp-time{color:#536471}
@@ -1085,8 +1174,6 @@ html[data-theme="light"] .segmented-btn.active{background:#fff;color:var(--blue)
 html[data-theme="light"] .money-input{background:#f7f9f9;border-color:#cfd9de}
 html[data-theme="light"] .rp-preview{background:#f7f9f9;border-color:#e1e8ed}
 html[data-theme="light"] .modal-badge{background:#eff3f4;color:#536471}
-html[data-theme="light"] .pat-hand{background:#f7f9f9}
-
 /* ============ new interactions ============ */
 .modal-badge{
   font-size:10px;font-weight:700;color:var(--muted);background:var(--bg-elev);
@@ -1104,27 +1191,6 @@ html[data-theme="light"] .pat-hand{background:#f7f9f9}
 .segmented-btn .icon{width:14px;height:14px}
 .segmented-btn:hover{color:var(--text)}
 .segmented-btn.active{background:var(--blue-soft);color:var(--blue);box-shadow:inset 0 0 0 1px rgba(29,155,240,.25)}
-
-/* pat */
-.pat-event{
-  display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;
-  margin:5px 0 12px;padding:0 12px;font-size:11.5px;color:var(--muted);
-  animation:patIn .28s cubic-bezier(.2,.8,.2,1);
-}
-.pat-hand{
-  width:24px;height:24px;border-radius:50%;background:var(--bg-elev);
-  display:grid;place-items:center;font-size:13px;flex:none;
-}
-.pat-event strong{color:var(--text);font-weight:750}
-.pat-event time{font-size:9.5px;color:var(--muted-2);margin-left:2px}
-.pat-event .pat-action{
-  font-size:9.5px;color:var(--blue);font-weight:700;margin-left:2px;
-  padding:2px 5px;border-radius:6px;
-}
-.pat-event .pat-action:hover{background:var(--blue-soft)}
-.avatar.pat-bump{animation:patBump .48s cubic-bezier(.2,.8,.2,1)}
-@keyframes patBump{0%,100%{transform:translateY(0) rotate(0)}25%{transform:translateY(-3px) rotate(-6deg)}55%{transform:translateY(1px) rotate(4deg)}}
-@keyframes patIn{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}
 
 /* red packet */
 .redpacket-msg{
@@ -1206,6 +1272,13 @@ button.redpacket-msg:hover{transform:translateY(-1px);box-shadow:0 15px 38px rgb
 .theme-setting-copy{flex:1;min-width:0}
 .theme-setting-copy strong{display:block;font-size:12.5px;font-weight:750}
 .theme-setting-copy span{display:block;font-size:10.5px;line-height:1.5;color:var(--muted);margin-top:2px}
+.chat-bg-setting{display:block}
+.chat-bg-actions{display:flex;gap:6px;margin-top:9px}
+.chat-bg-actions .btn{height:29px;padding:0 10px;font-size:10.5px}
+.chat-bg-preview{
+  height:82px;margin-top:9px;border-radius:11px;border:1px solid var(--line);
+  background:var(--bg) center/cover no-repeat;
+}
 .theme-picker{
   display:flex;gap:3px;padding:3px;border:1px solid var(--line);border-radius:11px;background:var(--bg);
   flex:none;
@@ -1308,38 +1381,9 @@ html[data-theme="light"] .reply-summary{background:#eff8ff;border-color:#b9dff7}
 @keyframes typingDot{0%,60%,100%{transform:translateY(0);opacity:.5}30%{transform:translateY(-3px);opacity:1}}
 html[data-theme="light"] .typing-bubble{background:#f7f9f9;border-color:#e1e8ed}
 
-/* combo card */
-.combo-bubble{
-  width:min(330px,100%);min-width:230px;border-radius:18px;border:1px solid #353a40;
-  background:#0c0f12;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,.22);
-}
-.msg.me .combo-bubble{
-  background:linear-gradient(155deg,#102432 0%,#0b1820 60%,#0b0f13 100%);
-  border-color:rgba(29,155,240,.45);
-}
-.combo-head{
-  display:flex;align-items:center;justify-content:space-between;gap:8px;
-  padding:10px 13px;border-bottom:1px solid #252a2e;
-  font-size:10px;font-weight:750;color:#9aa8b4;letter-spacing:.04em;
-}
-.combo-count{
-  font-size:9px;font-weight:700;color:var(--blue);background:var(--blue-soft);
-  padding:2px 6px;border-radius:999px;letter-spacing:0;
-}
-.combo-lines{padding:6px 14px 4px}
-.combo-line{padding:7px 0;border-bottom:1px solid #20252a}
-.combo-line:last-child{border-bottom:0}
-.combo-text{font-size:15px;line-height:1.55;color:var(--text);white-space:pre-wrap;overflow-wrap:anywhere}
-.combo-line .voice-player{margin-top:7px;min-width:0}
-.combo-foot{
-  padding:8px 13px 10px;border-top:1px solid #252a2e;
-  font-size:9.5px;color:var(--muted-2);
-}
-html[data-theme="light"] .combo-bubble{background:#f7f9f9;border-color:#e1e8ed;box-shadow:0 7px 22px rgba(15,20,25,.06)}
-html[data-theme="light"] .msg.me .combo-bubble{background:linear-gradient(155deg,#e8f5fe,#f5fbff);border-color:#b9dff7}
-html[data-theme="light"] .combo-head{border-color:#e1e8ed;color:#536471}
-html[data-theme="light"] .combo-line{border-color:#e8edf0}
-html[data-theme="light"] .combo-foot{border-color:#e1e8ed;color:#8899a6}
+/* combo card: one bubble, same visual language as text */
+.combo-text{white-space:pre-wrap;overflow-wrap:anywhere}
+.card-bubble .voice-player + .voice-player{margin-top:6px}
 
 /* ============ feed / posts ============ */
 .feed-view{
@@ -1370,6 +1414,8 @@ html[data-theme="light"] .combo-foot{border-color:#e1e8ed;color:#8899a6}
   display:flex;gap:11px;padding:15px 20px 13px;background:var(--bg);
   border-bottom:1px solid var(--line);
 }
+.post-avatar-link{cursor:pointer}
+.post-avatar-link:hover{filter:brightness(1.12)}
 .post-main{flex:1;min-width:0}
 .post-head{display:flex;align-items:center;gap:8px;min-width:0}
 .post-author{font-size:14px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1476,8 +1522,9 @@ html[data-theme="light"] .feed-head{border-color:#eff3f4}
   width:86px;height:86px;border-radius:50%;background:linear-gradient(140deg,var(--a,#333a41),var(--b,#121518));
   color:#fff;display:grid;place-items:center;font-size:30px;font-weight:850;
   border:4px solid var(--bg);margin-top:-43px;position:relative;z-index:1;
-  box-shadow:inset 0 0 0 1px rgba(255,255,255,.12);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.12);overflow:hidden;
 }
+.profile-avatar img{width:100%;height:100%;object-fit:cover;border-radius:inherit}
 .profile-action-row{display:flex;justify-content:flex-end;margin-top:-34px;margin-bottom:9px}
 .profile-action-row .btn{height:32px;font-size:11.5px;padding:0 13px}
 .profile-action-row .btn .icon{width:14px;height:14px}
@@ -1674,7 +1721,6 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
   .msg-avatar{width:23px;height:23px;font-size:9.5px}
   .bubble-wrap{max-width:84%}
   .bubble{font-size:14.5px;padding:9px 13px}
-  .card-bubble{width:min(280px,100%);min-width:190px}
   .card-bubble-text{font-size:15px}
   .sticker-msg{width:132px;height:142px}
   .sticker-msg .big{font-size:56px}
@@ -1697,8 +1743,6 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
   .theme-setting-copy span{font-size:9.5px}
   .theme-choice{padding:0 7px;font-size:10px}
   .theme-choice .icon{width:13px;height:13px}
-  .pat-event{font-size:10.5px;gap:5px}
-  .pat-hand{width:22px;height:22px;font-size:12px}
   .composer{border-radius:21px;padding:5px 6px 5px 13px}
   .composer textarea{font-size:15px;min-height:29px}
   .composer-icon{width:31px;height:31px}
@@ -1789,6 +1833,9 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
   <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3"/><path d="M1 14h6M9 8h6M17 16h6"/></symbol>
   <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
   <symbol id="i-heart" viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21.2l7.8-7.7 1-1.1a5.5 5.5 0 0 0 0-7.8z"/></symbol>
+  <symbol id="i-reply" viewBox="0 0 24 24"><path d="M9 17 4 12l5-5"/><path d="M4 12h9a7 7 0 0 1 7 7v1"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3 2.9 5.9 6.5.9-4.7 4.6 1.1 6.5-5.8-3-5.8 3 1.1-6.5L3.6 9.8l6.5-.9z"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 7 4 12l5 5"/><path d="M4 12h9a7 7 0 0 1 7 7"/></symbol>
 </svg>
 
 <div class="app" id="app">
@@ -1863,6 +1910,9 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
         <h2 id="emptyTitle">把想说的话，做成字卡</h2>
         <p id="emptyText">为每个联系人建一套专属字卡。分类整理、自动去重，想说话时点一张就能发送。</p>
         <button class="btn btn-primary blue" id="emptyAction" type="button">添加联系人</button>
+        <button class="empty-settings-link" id="emptySettingsBtn" type="button">
+          <svg class="icon"><use href="#i-settings"></use></svg>设置 / 导入备份
+        </button>
       </div>
     </div>
 
@@ -1871,10 +1921,10 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
         <button class="icon-btn back-btn" id="openInbox" type="button" aria-label="打开联系人列表">
           <svg class="icon"><use href="#i-arrow-left"></use></svg>
         </button>
-        <div class="avatar md" id="chatAvatar" style="--a:#1d9bf0;--b:#7856ff">夏</div>
+        <div class="avatar md" id="chatAvatar" role="button" tabindex="0" title="查看主页" style="--a:#1d9bf0;--b:#7856ff">聊</div>
         <div class="chat-title">
-          <h2><span id="chatName">林夏</span></h2>
-          <div class="chat-sub" id="chatSub">@linxia · 0 张字卡</div>
+          <h2><span id="chatName">联系人</span></h2>
+          <div class="chat-sub" id="chatSub"></div>
         </div>
         <div class="chat-actions">
           <button class="icon-btn lib-mobile-btn" id="openLibrary" type="button" aria-label="打开字卡库" title="字卡库">
@@ -1899,8 +1949,6 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
           <div class="tool-grid">
             <button class="tool-btn" type="button" data-tool="cards"><span class="tool-ico"><svg class="icon"><use href="#i-cards"></use></svg></span><span>字卡</span></button>
             <button class="tool-btn" type="button" data-tool="stickers"><span class="tool-ico"><svg class="icon"><use href="#i-smile"></use></svg></span><span>表情包</span></button>
-            <button class="tool-btn" type="button" data-tool="voice"><span class="tool-ico"><svg class="icon"><use href="#i-mic"></use></svg></span><span>语音字卡</span></button>
-            <button class="tool-btn" type="button" data-tool="pat"><span class="tool-ico"><svg class="icon"><use href="#i-hand"></use></svg></span><span>拍一拍</span></button>
             <button class="tool-btn" type="button" data-tool="redpacket"><span class="tool-ico"><svg class="icon"><use href="#i-redpacket"></use></svg></span><span>红包</span></button>
             <button class="tool-btn" type="button" data-tool="feed"><span class="tool-ico"><svg class="icon"><use href="#i-grid"></use></svg></span><span>动态</span></button>
             <button class="tool-btn" type="button" data-tool="album"><span class="tool-ico"><svg class="icon"><use href="#i-image"></use></svg></span><span>相册</span></button>
@@ -1943,6 +1991,19 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
           <div class="sticker-grid" id="stickerGrid"></div>
         </div>
 
+        <div class="composer-quote" id="composerQuote" hidden>
+          <div class="composer-quote-mark">
+            <svg class="icon"><use href="#i-reply"></use></svg>
+          </div>
+          <div class="composer-quote-copy">
+            <strong id="composerQuoteName">引用消息</strong>
+            <span id="composerQuoteText"></span>
+          </div>
+          <button type="button" id="cancelQuoteBtn" aria-label="取消引用">
+            <svg class="icon"><use href="#i-close"></use></svg>
+          </button>
+        </div>
+
         <div class="composer">
           <textarea id="composerInput" rows="1" maxlength="2000" placeholder="发消息…" aria-label="消息内容"></textarea>
           <div class="composer-side">
@@ -1974,9 +2035,17 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
       </button>
     </header>
     <div class="lib-body">
-      <button class="add-card-btn" id="addCardBtn" type="button">
-        <svg class="icon"><use href="#i-plus"></use></svg>新建字卡
-      </button>
+      <div class="lib-add-row">
+        <button class="add-card-btn" id="addCardBtn" type="button">
+          <svg class="icon"><use href="#i-plus"></use></svg>新建字卡
+        </button>
+        <button class="lib-batch-btn" id="batchAddBtn" type="button" aria-label="批量添加字卡" title="批量添加字卡">
+          <svg class="icon"><use href="#i-upload"></use></svg><span>批量</span>
+        </button>
+        <button class="lib-batch-btn" id="voiceLibraryBtn" type="button" aria-label="上传语音字卡" title="上传 MP3 语音字卡">
+          <svg class="icon"><use href="#i-mic"></use></svg><span>语音</span>
+        </button>
+      </div>
       <div class="lib-tools">
         <label class="lib-search">
           <svg class="icon"><use href="#i-search"></use></svg>
@@ -2049,6 +2118,40 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
         <div class="feed-list" id="profilePosts"></div>
       </div>
     </section>
+
+    <section class="profile-page" id="contactProfileView" hidden aria-label="联系人主页">
+      <header class="page-head">
+        <button class="icon-btn" id="contactProfileBack" type="button" aria-label="返回消息" title="返回消息">
+          <svg class="icon"><use href="#i-arrow-left"></use></svg>
+        </button>
+        <div class="page-title">
+          <h1 id="contactProfileTopName">联系人</h1>
+          <p id="contactProfileTopHandle">@</p>
+        </div>
+        <button class="btn btn-ghost profile-edit-btn" id="contactProfileEditBtn" type="button">编辑</button>
+      </header>
+      <div class="profile-scroll">
+        <div class="profile-banner" id="contactProfileBanner"></div>
+        <div class="profile-main">
+          <div class="profile-avatar" id="contactProfileAvatar">TA</div>
+          <div class="profile-action-row">
+            <button class="btn btn-primary blue" id="contactProfileMessageBtn" type="button">
+              <svg class="icon"><use href="#i-chat"></use></svg>发消息
+            </button>
+          </div>
+          <h2 id="contactProfileName">联系人</h2>
+          <p class="profile-handle" id="contactProfileHandle">@</p>
+          <p class="profile-bio" id="contactProfileBio"></p>
+          <div class="profile-stats">
+            <span><strong id="contactProfilePostCount">0</strong>动态</span>
+            <span><strong id="contactProfileCardCount">0</strong>字卡</span>
+            <span><strong id="contactProfileMessageCount">0</strong>消息</span>
+          </div>
+        </div>
+        <div class="profile-tabs"><span class="active">TA 的动态</span></div>
+        <div class="feed-list" id="contactProfilePosts"></div>
+      </div>
+    </section>
   </div>
 </div>
 
@@ -2066,12 +2169,16 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
       <div class="contact-form-head">
         <div class="avatar contact-preview-lg" id="contactPreviewAvatar" style="--a:#1d9bf0;--b:#7856ff">新</div>
         <div class="contact-form-say">
-          每位联系人都有独立的字卡库和聊天记录。<br>换个头像颜色，更好认。
+          每位联系人都有独立的字卡库和聊天记录。<br>可以上传一张头像照片。
+          <div class="contact-avatar-actions">
+            <button class="voice-upload-link" id="uploadContactAvatar" type="button">上传头像</button>
+            <button class="voice-upload-link" id="removeContactAvatar" type="button">移除</button>
+          </div>
         </div>
       </div>
       <div class="field">
         <label class="field-label" for="contactNameInput">名字</label>
-        <input class="input" id="contactNameInput" type="text" maxlength="24" placeholder="比如：林夏" autocomplete="off">
+        <input class="input" id="contactNameInput" type="text" maxlength="24" placeholder="比如：阿岚" autocomplete="off">
       </div>
       <div class="field">
         <label class="field-label" for="contactHandleInput">用户名 <span class="optional">可选</span></label>
@@ -2322,7 +2429,7 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
         <svg class="icon"><use href="#i-close"></use></svg>
       </button>
       <h2 id="replySettingsTitle">字卡回复设置</h2>
-      <span class="modal-badge" id="replySettingsContact">林夏</span>
+      <span class="modal-badge" id="replySettingsContact">联系人</span>
     </header>
     <div class="modal-body">
       <p class="reply-intro">每次你发消息后，TA 会从这位联系人的字卡里随机挑卡回复。这里可以控制等待多久、回复几张，以及是否随机拼字卡。</p>
@@ -2389,6 +2496,42 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
           </button>
         </div>
         <p class="field-hint" id="proactiveHint">开启后，等待时间会在 10 分钟到 30 小时之间随机；页面打开时生效。</p>
+      </div>
+
+      <div class="reply-block">
+        <div class="reply-merge-head">
+          <div class="reply-merge-copy">
+            <strong>随机发红包</strong>
+            <span>开启后，TA 会按设定间隔随机发来一个红包。</span>
+          </div>
+          <button class="setting-switch" id="redPacketSwitch" type="button" role="switch" aria-checked="false" aria-label="开启随机发红包">
+            <span></span>
+          </button>
+        </div>
+        <div class="range-pair" style="margin-top:9px">
+          <label class="range-field"><span>最短（分钟）</span><input id="redPacketMin" type="number" min="1" max="10080" step="1" value="30"></label>
+          <span class="range-dash">—</span>
+          <label class="range-field"><span>最长（分钟）</span><input id="redPacketMax" type="number" min="1" max="10080" step="1" value="180"></label>
+        </div>
+        <p class="field-hint" id="redPacketHint">关闭中。页面打开时生效。</p>
+      </div>
+
+      <div class="reply-block">
+        <div class="reply-merge-head">
+          <div class="reply-merge-copy">
+            <strong>自动发朋友圈</strong>
+            <span>开启后，TA 会按设定间隔随机发一条动态。</span>
+          </div>
+          <button class="setting-switch" id="feedAutoSwitch" type="button" role="switch" aria-checked="false" aria-label="开启自动发动态">
+            <span></span>
+          </button>
+        </div>
+        <div class="range-pair" style="margin-top:9px">
+          <label class="range-field"><span>最短（分钟）</span><input id="feedAutoMin" type="number" min="1" max="10080" step="1" value="60"></label>
+          <span class="range-dash">—</span>
+          <label class="range-field"><span>最长（分钟）</span><input id="feedAutoMax" type="number" min="1" max="10080" step="1" value="360"></label>
+        </div>
+        <p class="field-hint" id="feedAutoHint">关闭中。页面打开时生效。</p>
       </div>
 
       <div class="reply-summary" id="replySummary"></div>
@@ -2478,7 +2621,7 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
           <svg class="icon fill"><use href="#i-x"></use></svg>
         </div>
         <div>
-          <h3>字卡 · X</h3>
+          <h3>Soul·X</h3>
           <p>把想说的话提前写好，按联系人分类保存。</p>
         </div>
       </div>
@@ -2496,14 +2639,33 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
           </button>
         </div>
       </div>
+      <div class="theme-setting chat-bg-setting">
+        <div class="theme-setting-copy">
+          <strong>聊天背景</strong>
+          <span>给消息区换一张自定义背景，只保存在当前浏览器。</span>
+        </div>
+        <div class="chat-bg-actions">
+          <button class="btn btn-ghost" id="uploadChatBgBtn" type="button">上传背景</button>
+          <button class="btn btn-ghost" id="removeChatBgBtn" type="button">移除</button>
+        </div>
+        <div class="chat-bg-preview" id="chatBgPreview"></div>
+      </div>
       <div class="stat-grid">
         <div class="stat"><strong id="statContacts">0</strong><span>联系人</span></div>
         <div class="stat"><strong id="statCards">0</strong><span>字卡</span></div>
         <div class="stat"><strong id="statVoices">0</strong><span>语音卡</span></div>
       </div>
-      <button class="settings-item" id="restoreDemoBtn" type="button">
-        <svg class="icon"><use href="#i-sparkle"></use></svg>
-        <span class="si-copy"><strong>恢复示例数据</strong><span>重新载入三位示例联系人，当前数据会被替换</span></span>
+      <button class="settings-item" id="openFavoritesBtn" type="button">
+        <svg class="icon"><use href="#i-star"></use></svg>
+        <span class="si-copy"><strong>收藏的消息</strong><span>查看你和联系人收藏的内容</span></span>
+      </button>
+      <button class="settings-item" id="exportBackupBtn" type="button">
+        <svg class="icon"><use href="#i-upload"></use></svg>
+        <span class="si-copy"><strong>导出备份</strong><span>字卡、聊天记录、头像、背景和语音一起打包</span></span>
+      </button>
+      <button class="settings-item" id="importBackupBtn" type="button">
+        <svg class="icon"><use href="#i-refresh"></use></svg>
+        <span class="si-copy"><strong>导入备份</strong><span>从 Soul·X 备份文件恢复，会覆盖当前数据</span></span>
       </button>
       <button class="settings-item danger" id="clearAllBtn" type="button">
         <svg class="icon"><use href="#i-trash"></use></svg>
@@ -2517,13 +2679,33 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
   </div>
 </dialog>
 
+<!-- 收藏 -->
+<dialog class="modal" id="favoritesDialog" aria-labelledby="favoritesTitle">
+  <div class="modal-card">
+    <header class="modal-head">
+      <button class="icon-btn" type="button" data-close-dialog="favoritesDialog" aria-label="关闭">
+        <svg class="icon"><use href="#i-close"></use></svg>
+      </button>
+      <h2 id="favoritesTitle">收藏的消息</h2>
+      <span class="modal-badge" id="favoritesCount">0</span>
+    </header>
+    <div class="modal-body">
+      <div id="favoritesList" class="favorites-list"></div>
+    </div>
+  </div>
+</dialog>
+
 <div class="toast-host" id="toastHost" popover="manual" aria-live="polite" aria-atomic="false"></div>
 <div class="float-menu" id="floatMenu" hidden></div>
 <div class="scrim" id="scrim" hidden></div>
-<input type="file" id="audioFileInput" accept="audio/*" hidden>
+<input type="file" id="audioFileInput" accept="audio/*,.mp3,audio/mpeg,audio/mp3,.m4a,.wav,.ogg,.oga,.opus,.aac,.flac,.webm" hidden>
 <input type="file" id="stickerFileInput" accept="image/*" hidden>
 <input type="file" id="albumFileInput" accept="image/*" multiple hidden>
 <input type="file" id="profileBannerInput" accept="image/*" hidden>
+<input type="file" id="contactAvatarInput" accept="image/*" hidden>
+<input type="file" id="chatBgInput" accept="image/*" hidden>
+<input type="file" id="voiceLibraryInput" accept="audio/*,.mp3,audio/mpeg,audio/mp3,.m4a,.wav,.ogg,.oga,.opus,.aac,.flac,.webm" hidden>
+<input type="file" id="backupImportInput" accept=".json,application/json" hidden>
 <script>
 (() => {
   'use strict';
@@ -2537,6 +2719,8 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
   const AUDIO_STORE = 'audio';
   const MAX_VOICE_SECONDS = 60;
   const MAX_AUDIO_BYTES = 15 * 1024 * 1024;
+  const DAY_MS = 24 * 60 * 60 * 1000;
+  const RECALL_WINDOW = 2 * 60 * 1000;
 
   const PALETTES = [
     { a:'#1d9bf0', b:'#7856ff' },
@@ -2612,6 +2796,12 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
     return s ? Array.from(s)[0].toUpperCase() : '?';
   };
   const avatarStyle = contact => `--a:${esc(contact.colorA || PALETTES[0].a)};--b:${esc(contact.colorB || PALETTES[0].b)}`;
+  const contactAvatarInner = (contact, fallback = '') => {
+    if (contact && contact.avatarSrc) {
+      return `<img src="${esc(contact.avatarSrc)}" alt="${esc(contact.name || '')}">`;
+    }
+    return esc(initialOf(contact && contact.name ? contact.name : fallback));
+  };
   const uid = (prefix = 'id') => {
     const rand = (window.crypto && crypto.randomUUID)
       ? crypto.randomUUID().replace(/-/g, '').slice(0, 12)
@@ -2668,131 +2858,17 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
   }
 
   function seedState() {
-    const now = Date.now();
-    const minute = 60 * 1000;
-    const hour = 60 * minute;
-
-    const makeCard = (text, emoji, categoryId, createdAt) => ({
-      id: uid('card'),
-      text,
-      emoji,
-      categoryId,
-      audioId: null,
-      audioData: null,
-      duration: 0,
-      createdAt: createdAt || now,
-      updatedAt: createdAt || now,
-      uses: 0
-    });
-    const makeSnapshot = (card, contact) => {
-      const cat = contact.categories.find(c => c.id === card.categoryId);
-      return {
-        text: card.text || '',
-        emoji: card.emoji || '💬',
-        categoryName: cat ? cat.name : '未分类',
-        categoryColor: cat ? cat.color : CATEGORY_COLORS[0],
-        audioId: card.audioId || null,
-        audioData: card.audioData || null,
-        duration: Number(card.duration) || 0
-      };
-    };
-    const makeMessage = (from, type, body, at) => ({
-      id: uid('msg'), from, type, at, ...body
-    });
-
-    const linxia = {
-      id: uid('contact'), name: '林夏', handle: 'linxia',
-      colorA: '#ff7a00', colorB: '#f91880',
-      createdAt: now - 32 * 24 * hour,
-      categories: makeDefaultCategories(),
-      cards: [],
-      messages: [],
-      replySettings: defaultReplySettings(),
-      pendingReply: null,
-      proactiveEnabled: false,
-      proactiveNextAt: null,
-      posts: []
-    };
-    const [lxDaily, lxCare, lxMeet, lxJoke] = linxia.categories;
-    linxia.cards = [
-      makeCard('今天也辛苦啦，早点休息。', '☕', lxCare.id, now - 8 * hour),
-      makeCard('在干嘛？', '👀', lxDaily.id, now - 7 * hour),
-      makeCard('晚上一起吃饭？', '🍜', lxMeet.id, now - 6 * hour),
-      makeCard('这周有空见面吗？', '📍', lxMeet.id, now - 5 * hour),
-      makeCard('刚刚看到一只很像你的猫。', '🐱', lxDaily.id, now - 4 * hour),
-      makeCard('别急，我等你。', '🫂', lxCare.id, now - 3 * hour),
-      makeCard('你是不是又熬夜了', '🌙', lxCare.id, now - 2 * hour),
-      makeCard('哈哈哈哈哈哈', '😂', lxJoke.id, now - 90 * minute),
-      makeCard('想我了就直说。', '💬', lxJoke.id, now - 60 * minute),
-      makeCard('到家记得说一声。', '✨', lxCare.id, now - 30 * minute)
-    ];
-    const lxSnap = card => makeSnapshot(card, linxia);
-    const hugSticker = BUILTIN_STICKERS.find(s => s.id === 'b-hug');
-    linxia.messages = [
-      makeMessage('them', 'text', { text:'刚开完会，今天有点累。' }, now - 76 * minute),
-      makeMessage('me', 'card', { card:lxSnap(linxia.cards[0]) }, now - 74 * minute),
-      makeMessage('them', 'sticker', { sticker:{ ...hugSticker } }, now - 72 * minute),
-      makeMessage('them', 'text', { text:'你也是。晚上那家店还开吗？' }, now - 70 * minute),
-      makeMessage('me', 'card', { card:lxSnap(linxia.cards[2]) }, now - 68 * minute),
-      makeMessage('me', 'text', { text:'我先去占位，到了叫你。' }, now - 66 * minute)
-    ];
-
-    const axu = {
-      id: uid('contact'), name: '阿序', handle: 'axu',
-      colorA: '#1d9bf0', colorB: '#7856ff',
-      createdAt: now - 70 * 24 * hour,
-      categories: makeDefaultCategories(),
-      cards: [],
-      messages: [],
-      replySettings: defaultReplySettings(),
-      pendingReply: null,
-      proactiveEnabled: false,
-      proactiveNextAt: null,
-      posts: []
-    };
-    const [axDaily, axCare, axMeet, axJoke] = axu.categories;
-    axu.cards = [
-      makeCard('到了跟我说一声。', '📍', axCare.id, now - 12 * hour),
-      makeCard('周末打球？', '🔥', axMeet.id, now - 10 * hour),
-      makeCard('我先撤了。', '👋', axDaily.id, now - 8 * hour),
-      makeCard('别卷了，真的。', '😴', axJoke.id, now - 6 * hour)
-    ];
-    axu.messages = [
-      makeMessage('them', 'text', { text:'到了跟我说一声。' }, now - 3 * hour)
-    ];
-
-    const xiaoman = {
-      id: uid('contact'), name: '小满', handle: 'xiaoman',
-      colorA: '#00ba7c', colorB: '#00b8d4',
-      createdAt: now - 18 * 24 * hour,
-      categories: makeDefaultCategories(),
-      cards: [],
-      messages: [],
-      replySettings: defaultReplySettings(),
-      pendingReply: null,
-      proactiveEnabled: false,
-      proactiveNextAt: null,
-      posts: []
-    };
-    const [xmDaily, xmCare, xmMeet, xmJoke] = xiaoman.categories;
-    xiaoman.cards = [
-      makeCard('晚安，明天见。', '🌙', xmDaily.id, now - 5 * hour),
-      makeCard('今天也要开心。', '🌿', xmCare.id, now - 4 * hour),
-      makeCard('发张自拍看看。', '👀', xmJoke.id, now - 3 * hour)
-    ];
-    xiaoman.messages = [
-      makeMessage('me', 'sticker', { sticker:{ ...BUILTIN_STICKERS.find(s => s.id === 'b-sparkle') } }, now - 26 * hour)
-    ];
-
     return {
       version: 1,
-      activeContactId: linxia.id,
-      contacts: [linxia, axu, xiaoman],
+      activeContactId: null,
+      contacts: [],
       stickers: [],
       albums: [],
       commentReplies: [],
+      favorites: [],
       profile: defaultProfile(),
-      myPosts: []
+      myPosts: [],
+      chatBackgroundSrc: null
     };
   }
 
@@ -2818,15 +2894,24 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
         updatedAt: Number(card.updatedAt) || Number(card.createdAt) || Date.now(),
         uses: Number(card.uses) || 0
       })) : [];
-      const messages = Array.isArray(c.messages) ? c.messages.filter(m => m && m.id && m.type && m.at).map(m => ({
+      const messages = Array.isArray(c.messages) ? c.messages.filter(m => m && m.id && m.type && m.at && m.type !== 'pat').map(m => ({
         id: m.id,
         from: m.from === 'me' ? 'me' : 'them',
-        type: ['text','card','sticker','pat','redpacket','combo'].includes(m.type) ? m.type : 'text',
+        type: ['text','card','sticker','redpacket','combo'].includes(m.type) ? m.type : 'text',
         at: Number(m.at) || Date.now(),
         text: m.text ? String(m.text) : '',
         card: m.card || null,
         cards: Array.isArray(m.cards) ? m.cards : null,
         sticker: m.sticker || null,
+        recalled: !!m.recalled,
+        recalledAt: Number(m.recalledAt) || null,
+        recallAt: Number(m.recallAt) || null,
+        quote: m.quote && typeof m.quote === 'object' ? {
+          id: m.quote.id || null,
+          from: m.quote.from === 'me' ? 'me' : 'them',
+          label: String(m.quote.label || '消息').slice(0, 80),
+          type: m.quote.type || 'text'
+        } : null,
         redpacket: m.redpacket ? {
           amount: Math.min(200, Math.max(0.01, Number(m.redpacket.amount) || 0.01)),
           blessing: String(m.redpacket.blessing || '恭喜发财，大吉大利').slice(0, 24),
@@ -2878,6 +2963,7 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
         handle: String(c.handle || '').replace(/^@+/, '').slice(0, 20),
         colorA: c.colorA || PALETTES[0].a,
         colorB: c.colorB || PALETTES[0].b,
+        avatarSrc: c.avatarSrc || null,
         createdAt: Number(c.createdAt) || Date.now(),
         categories,
         cards,
@@ -2886,9 +2972,25 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
         pendingReply,
         proactiveEnabled: !!c.proactiveEnabled,
         proactiveNextAt: Number(c.proactiveNextAt) || null,
+        redPacketAuto: !!c.redPacketAuto,
+        redPacketMin: Math.min(10080, Math.max(1, Math.round(Number(c.redPacketMin) || 30))),
+        redPacketMax: Math.min(10080, Math.max(1, Math.round(Number(c.redPacketMax) || 180))),
+        redPacketNextAt: Number(c.redPacketNextAt) || null,
+        feedAuto: !!c.feedAuto,
+        feedAutoMin: Math.min(10080, Math.max(1, Math.round(Number(c.feedAutoMin) || 60))),
+        feedAutoMax: Math.min(10080, Math.max(1, Math.round(Number(c.feedAutoMax) || 360))),
+        feedNextAt: Number(c.feedNextAt) || null,
+        coverSrc: c.coverSrc || null,
+        coverImageId: c.coverImageId || null,
+        coverNextAt: Number(c.coverNextAt) || null,
+        coverUpdatedAt: Number(c.coverUpdatedAt) || null,
         posts
       };
     });
+    for (const contact of contacts) {
+      if (contact.redPacketMin > contact.redPacketMax) contact.redPacketMax = contact.redPacketMin;
+      if (contact.feedAutoMin > contact.feedAutoMax) contact.feedAutoMax = contact.feedAutoMin;
+    }
     const stickers = Array.isArray(raw.stickers) ? raw.stickers.filter(s => s && s.id && s.src).map(s => ({
       id: s.id,
       custom: true,
@@ -2945,10 +3047,30 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
       bannerSrc: rawProfile.bannerSrc || null,
       joinedAt: Number(rawProfile.joinedAt) || Date.now()
     };
+    const favorites = Array.isArray(raw.favorites) ? raw.favorites.filter(item =>
+      item && item.id && item.contactId && item.messageId
+    ).map(item => ({
+      id: item.id,
+      contactId: item.contactId,
+      messageId: item.messageId,
+      by: item.by === 'them' ? 'them' : 'me',
+      at: Number(item.at) || Date.now()
+    })) : [];
     const active = contacts.some(c => c.id === raw.activeContactId)
       ? raw.activeContactId
       : (contacts[0] ? contacts[0].id : null);
-    return { version: 1, contacts, stickers, albums, commentReplies, profile, myPosts, activeContactId: active };
+    return {
+      version: 1,
+      contacts,
+      stickers,
+      albums,
+      commentReplies,
+      favorites,
+      profile,
+      myPosts,
+      activeContactId: active,
+      chatBackgroundSrc: raw.chatBackgroundSrc || null
+    };
   }
 
   function loadState() {
@@ -2958,7 +3080,7 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
       const parsed = normalizeState(JSON.parse(raw));
       return parsed || seedState();
     } catch (err) {
-      console.warn('读取本地数据失败，使用示例数据。', err);
+      console.warn('读取本地数据失败，使用空白数据。', err);
       return seedState();
     }
   }
@@ -2978,8 +3100,10 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
         stickers: state.stickers,
         albums: state.albums || [],
         commentReplies: state.commentReplies || [],
+        favorites: state.favorites || [],
         profile: state.profile || defaultProfile(),
-        myPosts: state.myPosts || []
+        myPosts: state.myPosts || [],
+        chatBackgroundSrc: state.chatBackgroundSrc || null
       }));
     } catch (err) {
       console.warn('保存本地数据失败', err);
@@ -3012,6 +3136,141 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
       duration: Number(card.duration) || 0
     };
   }
+  function joinComboText(cards) {
+    const texts = (cards || []).map(card => String(card.text || '').trim()).filter(Boolean);
+    return texts.map((text, index) =>
+      index === texts.length - 1 ? text : text.replace(/[。！？!?；;，,、\s]+$/g, '')
+    ).join('，');
+  }
+
+  function messageExcerpt(message, contact) {
+    if (!message) return '消息已删除';
+    if (message.recalled) return '消息已撤回';
+    if (message.type === 'card' && message.card) {
+      if (message.card.text) return message.card.text;
+      return message.card.audioId || message.card.audioData ? '[语音字卡]' : '[字卡]';
+    }
+    if (message.type === 'combo' && Array.isArray(message.cards)) {
+      const text = joinComboText(message.cards);
+      return text ? `拼字卡：${text}` : '[拼字卡]';
+    }
+    if (message.type === 'sticker') {
+      return `[表情] ${message.sticker && message.sticker.label ? message.sticker.label : ''}`.trim();
+    }
+    if (message.type === 'redpacket') {
+      return `[红包] ${message.redpacket && message.redpacket.blessing ? message.redpacket.blessing : ''}`.trim();
+    }
+    return String(message.text || `[${contact ? contact.name : '联系人'}的消息]`);
+  }
+
+  function quoteSnapshot(message, contact) {
+    const label = messageExcerpt(message, contact).replace(/\s+/g, ' ').trim();
+    return {
+      id: message.id,
+      from: message.from,
+      type: message.type,
+      label: label.slice(0, 90)
+    };
+  }
+
+  function quoteAuthorName(quote, contact) {
+    if (quote.from === 'me') return (state.profile || defaultProfile()).name;
+    return contact ? contact.name : 'TA';
+  }
+
+  function renderQuoteBlock(quote, contact) {
+    if (!quote) return '';
+    return `<button class="quote-block" type="button" data-jump-msg="${esc(quote.id)}">
+      <strong>${esc(quoteAuthorName(quote, contact))}</strong>
+      <span>${esc(quote.label || '消息')}</span>
+    </button>`;
+  }
+
+  function favoriteKey(contactId, messageId, by) {
+    return `${contactId}|${messageId}|${by}`;
+  }
+
+  function isFavorited(contactId, messageId, by = 'me') {
+    return (state.favorites || []).some(item =>
+      item.contactId === contactId && item.messageId === messageId && item.by === by
+    );
+  }
+
+  function setFavorite(contact, message, by, favorite) {
+    if (!contact || !message) return;
+    state.favorites = Array.isArray(state.favorites) ? state.favorites : [];
+    const index = state.favorites.findIndex(item =>
+      item.contactId === contact.id && item.messageId === message.id && item.by === by
+    );
+    if (favorite && index < 0) {
+      state.favorites.unshift({
+        id: uid('fav'),
+        contactId: contact.id,
+        messageId: message.id,
+        by,
+        at: Date.now()
+      });
+    } else if (!favorite && index >= 0) {
+      state.favorites.splice(index, 1);
+    }
+    if (els.favoritesDialog && els.favoritesDialog.open) renderFavorites();
+  }
+
+  function purgeMessageFavorites(contactId, messageId) {
+    state.favorites = (state.favorites || []).filter(item =>
+      !(item.contactId === contactId && item.messageId === messageId)
+    );
+    if (els.favoritesDialog && els.favoritesDialog.open) renderFavorites();
+  }
+
+  function clearQuoteTarget() {
+    ui.quoteTarget = null;
+    renderComposerQuote();
+  }
+
+  function renderComposerQuote() {
+    const quote = ui.quoteTarget;
+    if (!quote) {
+      els.composerQuote.hidden = true;
+      els.composerQuoteName.textContent = '';
+      els.composerQuoteText.textContent = '';
+      return;
+    }
+    els.composerQuote.hidden = false;
+    els.composerQuoteName.textContent = `引用 ${quoteAuthorName(quote, getContact())}`;
+    els.composerQuoteText.textContent = quote.label;
+  }
+
+  function attachQuote(message) {
+    if (!message || !ui.quoteTarget) return;
+    const contact = getContact();
+    if (!contact || ui.quoteTarget.contactId !== contact.id) {
+      clearQuoteTarget();
+      return;
+    }
+    message.quote = {
+      id: ui.quoteTarget.id,
+      from: ui.quoteTarget.from,
+      type: ui.quoteTarget.type,
+      label: ui.quoteTarget.label
+    };
+    clearQuoteTarget();
+  }
+
+  function jumpToMessage(messageId) {
+    if (!messageId) return;
+    const node = els.messageList.querySelector(`[data-msg-id="${CSS.escape(messageId)}"]`);
+    if (!node) {
+      showToast('原消息不在了', 'warn');
+      return;
+    }
+    node.scrollIntoView({ block:'center', behavior:'smooth' });
+    node.classList.remove('msg-flash');
+    void node.offsetWidth;
+    node.classList.add('msg-flash');
+    setTimeout(() => node.classList.remove('msg-flash'), 1200);
+  }
+
   function findDuplicate(contact, text, excludeId = null) {
     const normalized = normalizeCardText(text);
     if (!normalized) return null;
@@ -3031,6 +3290,7 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
     editingContactId: null,
     editingCardId: null,
     contactColorIndex: 0,
+    contactAvatarDraft: null,
     categoryColorIndex: 0,
     scrollNext: true,
     pendingConfirm: null,
@@ -3038,6 +3298,8 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
     previewCardId: null,
     pickerReturnFocus: null,
     redPacketDirection: 'me',
+    quoteTarget: null,
+    profileContactId: null,
     page: 'messages',
     openComments: new Set(),
     commentReplyTarget: null,
@@ -3075,6 +3337,7 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
     emptyTitle: $('#emptyTitle'),
     emptyText: $('#emptyText'),
     emptyAction: $('#emptyAction'),
+    emptySettingsBtn: $('#emptySettingsBtn'),
     chatView: $('#chatView'),
     chatAvatar: $('#chatAvatar'),
     chatName: $('#chatName'),
@@ -3127,7 +3390,26 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
     composerShell: $('#composerShell'),
     composerInput: $('#composerInput'),
     sendBtn: $('#sendBtn'),
+    composerQuote: $('#composerQuote'),
+    composerQuoteName: $('#composerQuoteName'),
+    composerQuoteText: $('#composerQuoteText'),
+    cancelQuoteBtn: $('#cancelQuoteBtn'),
     composerTools: $('#composerTools'),
+    contactProfileView: $('#contactProfileView'),
+    contactProfileBack: $('#contactProfileBack'),
+    contactProfileBanner: $('#contactProfileBanner'),
+    contactProfileAvatar: $('#contactProfileAvatar'),
+    contactProfileName: $('#contactProfileName'),
+    contactProfileHandle: $('#contactProfileHandle'),
+    contactProfileBio: $('#contactProfileBio'),
+    contactProfileTopName: $('#contactProfileTopName'),
+    contactProfileTopHandle: $('#contactProfileTopHandle'),
+    contactProfilePostCount: $('#contactProfilePostCount'),
+    contactProfileCardCount: $('#contactProfileCardCount'),
+    contactProfileMessageCount: $('#contactProfileMessageCount'),
+    contactProfilePosts: $('#contactProfilePosts'),
+    contactProfileEditBtn: $('#contactProfileEditBtn'),
+    contactProfileMessageBtn: $('#contactProfileMessageBtn'),
     toolsPicker: $('#toolsPicker'),
     cardPicker: $('#cardPicker'),
     cardPickerSearch: $('#cardPickerSearch'),
@@ -3142,6 +3424,8 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
     libMenu: $('#libMenu'),
     closeLibrary: $('#closeLibrary'),
     addCardBtn: $('#addCardBtn'),
+    batchAddBtn: $('#batchAddBtn'),
+    voiceLibraryBtn: $('#voiceLibraryBtn'),
     libSearch: $('#libSearch'),
     libCount: $('#libCount'),
     categoryChips: $('#categoryChips'),
@@ -3150,6 +3434,12 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
     contactDialogTitle: $('#contactDialogTitle'),
     saveContactBtn: $('#saveContactBtn'),
     contactPreviewAvatar: $('#contactPreviewAvatar'),
+    uploadContactAvatar: $('#uploadContactAvatar'),
+    removeContactAvatar: $('#removeContactAvatar'),
+    contactAvatarInput: $('#contactAvatarInput'),
+    chatBgInput: $('#chatBgInput'),
+    voiceLibraryInput: $('#voiceLibraryInput'),
+    backupImportInput: $('#backupImportInput'),
     contactNameInput: $('#contactNameInput'),
     contactHandleInput: $('#contactHandleInput'),
     colorRow: $('#colorRow'),
@@ -3184,6 +3474,14 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
     replyDelayPresets: $('#replyDelayPresets'),
     proactiveSwitch: $('#proactiveSwitch'),
     proactiveHint: $('#proactiveHint'),
+    redPacketSwitch: $('#redPacketSwitch'),
+    redPacketMin: $('#redPacketMin'),
+    redPacketMax: $('#redPacketMax'),
+    redPacketHint: $('#redPacketHint'),
+    feedAutoSwitch: $('#feedAutoSwitch'),
+    feedAutoMin: $('#feedAutoMin'),
+    feedAutoMax: $('#feedAutoMax'),
+    feedAutoHint: $('#feedAutoHint'),
     resetReplySettings: $('#resetReplySettings'),
     saveReplySettings: $('#saveReplySettings'),
     albumDialog: $('#albumDialog'),
@@ -3213,7 +3511,15 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
     statContacts: $('#statContacts'),
     statCards: $('#statCards'),
     statVoices: $('#statVoices'),
-    restoreDemoBtn: $('#restoreDemoBtn'),
+    openFavoritesBtn: $('#openFavoritesBtn'),
+    favoritesDialog: $('#favoritesDialog'),
+    favoritesCount: $('#favoritesCount'),
+    favoritesList: $('#favoritesList'),
+    uploadChatBgBtn: $('#uploadChatBgBtn'),
+    removeChatBgBtn: $('#removeChatBgBtn'),
+    chatBgPreview: $('#chatBgPreview'),
+    exportBackupBtn: $('#exportBackupBtn'),
+    importBackupBtn: $('#importBackupBtn'),
     clearAllBtn: $('#clearAllBtn'),
     toastHost: $('#toastHost'),
     floatMenu: $('#floatMenu'),
@@ -3268,6 +3574,24 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
 
   function toggleTheme() {
     applyTheme(currentTheme === 'light' ? 'dark' : 'light', { persist:true, announce:true });
+  }
+
+  function applyChatBackground() {
+    const src = state.chatBackgroundSrc;
+    if (src) {
+      els.messageList.style.setProperty('--chat-bg', `url("${String(src).replace(/"/g, '%22')}")`);
+      els.messageList.classList.add('has-chat-bg');
+    } else {
+      els.messageList.style.removeProperty('--chat-bg');
+      els.messageList.classList.remove('has-chat-bg');
+    }
+  }
+
+  function renderChatBgPreview() {
+    if (!els.chatBgPreview) return;
+    els.chatBgPreview.style.backgroundImage = state.chatBackgroundSrc
+      ? `url("${String(state.chatBackgroundSrc).replace(/"/g, '%22')}")`
+      : 'linear-gradient(135deg,#1d9bf0,#7856ff)';
   }
 
   /* =========================================================
@@ -3377,8 +3701,8 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
     });
   }
 
-  function getBlobDuration(blob) {
-    return new Promise(resolve => {
+  async function getBlobDuration(blob) {
+    const basic = await new Promise(resolve => {
       const url = URL.createObjectURL(blob);
       const audio = new Audio();
       let done = false;
@@ -3394,6 +3718,19 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
       audio.src = url;
       setTimeout(() => finish(audio.duration || 0), 2500);
     });
+    if (basic > 0) return basic;
+    // Some MP3 files (especially VBR) report 0/Infinity through <audio>.
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return 0;
+      const ctx = new Ctx();
+      const buffer = await ctx.decodeAudioData(await blob.arrayBuffer());
+      const duration = Number(buffer.duration) || 0;
+      await ctx.close();
+      return duration;
+    } catch (err) {
+      return 0;
+    }
   }
 
   const playerControllers = new Set();
@@ -3772,17 +4109,15 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
       const last = contact.messages[contact.messages.length - 1];
       let preview = '还没有聊过';
       if (last) {
-        if (last.type === 'card') {
+        if (last.recalled) {
+          preview = last.from === 'me' ? '你撤回了一条消息' : `${esc(contact.name)}撤回了一条消息`;
+        } else if (last.type === 'card') {
           preview = `<span class="prefix">字卡 · </span>${esc(last.card && last.card.text ? last.card.text : '语音字卡')}`;
         } else if (last.type === 'combo') {
           const first = last.cards && last.cards[0];
           preview = `<span class="prefix">拼字卡 · </span>${esc(first && first.text ? first.text : '语音字卡')}${last.cards && last.cards.length > 1 ? ` +${last.cards.length - 1}` : ''}`;
         } else if (last.type === 'sticker') {
           preview = `<span class="prefix">表情 · </span>${esc(last.sticker && last.sticker.emoji ? last.sticker.emoji : '')} ${esc(last.sticker && last.sticker.label ? last.sticker.label : '')}`;
-        } else if (last.type === 'pat') {
-          preview = last.from === 'me'
-            ? `👋 你拍了拍${esc(contact.name)}`
-            : `👋 ${esc(contact.name)}拍了拍你`;
         } else if (last.type === 'redpacket') {
           preview = `<span class="prefix">红包 · </span>${esc(last.redpacket && last.redpacket.blessing ? last.redpacket.blessing : '恭喜发财')}`;
         } else {
@@ -3791,7 +4126,7 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
       }
       const active = contact.id === selectedContactId ? ' active' : '';
       return `<button class="contact${active}" type="button" data-contact-id="${esc(contact.id)}">
-        <span class="avatar lg" style="${avatarStyle(contact)}">${esc(initialOf(contact.name))}</span>
+        <span class="avatar lg" style="${avatarStyle(contact)}">${contactAvatarInner(contact)}</span>
         <span class="contact-body">
           <span class="contact-top">
             <span class="contact-name">${esc(contact.name)}</span>
@@ -3809,7 +4144,9 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
     if (!contact) {
       els.chatView.hidden = true;
       els.chatEmpty.hidden = false;
-      document.title = '字卡 · X';
+      els.chatAvatar.innerHTML = '';
+      els.chatSub.textContent = '';
+      document.title = 'Soul·X';
       if (!state.contacts.length) {
         els.emptyTitle.textContent = '把想说的话，做成字卡';
         els.emptyText.textContent = '先添加一位联系人，再为 TA 建一套专属字卡。分类整理、自动去重，想说话时点一张就能发送。';
@@ -3826,11 +4163,11 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
     els.chatView.hidden = false;
     els.chatEmpty.hidden = true;
     els.chatAvatar.style.cssText = avatarStyle(contact);
-    els.chatAvatar.textContent = initialOf(contact.name);
+    els.chatAvatar.innerHTML = contactAvatarInner(contact);
     els.chatName.textContent = contact.name;
     const handle = contact.handle ? `@${contact.handle}` : '本地联系人';
-    els.chatSub.textContent = `${handle} · ${contact.cards.length} 张字卡 · ${contact.messages.length} 条消息`;
-    document.title = `${contact.name} · 字卡 X`;
+    els.chatSub.textContent = handle;
+    document.title = `${contact.name} · Soul·X`;
   }
 
   function redPacketMarkup(message, contact, me) {
@@ -3885,14 +4222,9 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
         html += `<div class="day-sep"><span>${esc(fmtDay(message.at))}</span></div>`;
       }
       const me = message.from === 'me';
-      if (message.type === 'pat') {
-        const fromLabel = me ? '你' : contact.name;
-        const toLabel = me ? contact.name : '你';
-        html += `<div class="pat-event" data-msg-id="${esc(message.id)}">
-          <span class="pat-hand">👋</span>
-          <span><strong>${esc(fromLabel)}</strong>拍了拍<strong>${esc(toLabel)}</strong></span>
-          <time>${esc(fmtClock(message.at))}</time>
-          ${!me ? `<button class="pat-action" type="button" data-pat-back>拍回去</button>` : ''}
+      if (message.recalled) {
+        html += `<div class="recall-event" data-msg-id="${esc(message.id)}">
+          <span>${me ? '你' : esc(contact.name)}撤回了一条消息</span>
         </div>`;
         continue;
       }
@@ -3901,21 +4233,15 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
         const card = message.card;
         const hasVoice = !!(card.audioId || card.audioData);
         content = `<div class="card-bubble${hasVoice && !card.text ? ' voice-only' : ''}">
-          ${card.text ? `<div class="card-bubble-text">${esc(card.text)}</div>` : `<div class="card-bubble-text">${hasVoice ? '语音字卡' : ''}</div>`}
+          ${card.text ? `<div class="card-bubble-text">${esc(card.text)}</div>` : ''}
           ${hasVoice ? voicePlayerMarkup(card) : ''}
         </div>`;
       } else if (message.type === 'combo' && Array.isArray(message.cards) && message.cards.length) {
-        content = `<div class="combo-bubble">
-          <div class="combo-lines">
-            ${message.cards.map(card => {
-              const hasVoice = !!(card.audioId || card.audioData);
-              return `<div class="combo-line">
-                <div class="combo-text">${esc(card.text || '语音字卡')}</div>
-                ${hasVoice ? voicePlayerMarkup(card) : ''}
-              </div>`;
-            }).join('')}
-          </div>
-          <div class="combo-foot">拼字卡 · ${message.cards.length} 张 · 由 ${esc(contact.name)} 拼成</div>
+        const text = joinComboText(message.cards);
+        const voiceCards = message.cards.filter(card => !!(card.audioId || card.audioData));
+        content = `<div class="card-bubble combo-bubble">
+          ${text ? `<div class="combo-text">${esc(text)}</div>` : ''}
+          ${voiceCards.map(card => voicePlayerMarkup(card)).join('')}
         </div>`;
       } else if (message.type === 'redpacket' && message.redpacket) {
         content = redPacketMarkup(message, contact, me);
@@ -3936,16 +4262,20 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
         content = `<div class="bubble">${esc(message.text || '')}</div>`;
       }
       html += `<div class="msg${me ? ' me' : ''}" data-msg-id="${esc(message.id)}">
-        ${!me ? `<div class="avatar sm msg-avatar" style="${avatarStyle(contact)}">${esc(initialOf(contact.name))}</div>` : ''}
+        ${!me ? `<button class="avatar sm msg-avatar" type="button" data-open-contact-profile="${esc(contact.id)}" aria-label="查看 ${esc(contact.name)} 的主页" style="${avatarStyle(contact)}">${contactAvatarInner(contact)}</button>` : ''}
         <div class="bubble-wrap">
+          ${renderQuoteBlock(message.quote, contact)}
           ${content}
-          <div class="msg-meta"><span title="${esc(fmtFullTime(message.at))}">${esc(fmtClock(message.at))}</span>${me ? icon('check') : ''}</div>
+          <div class="msg-meta">
+            <span title="${esc(fmtFullTime(message.at))}">${esc(fmtClock(message.at))}</span>${me ? icon('check') : ''}
+            <button class="msg-more" type="button" data-msg-menu="${esc(message.id)}" aria-label="消息操作">${icon('more')}</button>
+          </div>
         </div>
       </div>`;
     }
     if (contact.pendingReply) {
       html += `<div class="typing-row">
-        <div class="avatar sm msg-avatar" style="${avatarStyle(contact)}">${esc(initialOf(contact.name))}</div>
+        <div class="avatar sm msg-avatar" style="${avatarStyle(contact)}">${contactAvatarInner(contact)}</div>
         <div class="typing-bubble"><span class="typing-dots"><i></i><i></i><i></i></span><em>${esc(contact.name)}正在选字卡…</em></div>
       </div>`;
     }
@@ -3967,18 +4297,194 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
     });
   }
 
+  function quoteMessage(contact, message) {
+    if (!contact || !message || message.recalled) return;
+    ui.quoteTarget = {
+      ...quoteSnapshot(message, contact),
+      contactId: contact.id
+    };
+    renderComposerQuote();
+    closeMenu();
+    setTimeout(() => els.composerInput.focus(), 50);
+  }
+
+  function toggleMessageFavorite(contact, message) {
+    if (!contact || !message || message.recalled) return;
+    const active = isFavorited(contact.id, message.id, 'me');
+    setFavorite(contact, message, 'me', !active);
+    saveState();
+    showToast(active ? '已取消收藏' : '已收藏这条消息');
+    if (els.favoritesDialog.open) renderFavorites();
+  }
+
+  function recallMessage(contact, message, byMe = true) {
+    if (!contact || !message || message.recalled) return;
+    if (byMe && Date.now() - message.at > RECALL_WINDOW) {
+      showToast('超过 2 分钟，不能撤回了', 'warn');
+      return;
+    }
+    message.recalled = true;
+    message.recalledAt = Date.now();
+    purgeMessageFavorites(contact.id, message.id);
+    if (ui.quoteTarget && ui.quoteTarget.contactId === contact.id && ui.quoteTarget.id === message.id) {
+      clearQuoteTarget();
+    }
+    saveState();
+    renderChatMessages(false);
+    renderContacts();
+    showToast(byMe ? '已撤回这条消息' : `${contact.name}撤回了一条消息`);
+  }
+
+  function deleteMessage(contact, message) {
+    if (!contact || !message) return;
+    askConfirm({
+      title: '删除这条消息？',
+      text: '只从当前浏览器的聊天记录中删除，无法恢复。',
+      confirmText: '删除',
+      onConfirm: () => {
+        contact.messages = contact.messages.filter(item => item.id !== message.id);
+        purgeMessageFavorites(contact.id, message.id);
+        if (ui.quoteTarget && ui.quoteTarget.contactId === contact.id && ui.quoteTarget.id === message.id) {
+          clearQuoteTarget();
+        }
+        saveState();
+        renderChatMessages(false);
+        renderContacts();
+        renderChatHeader();
+        showToast('消息已删除');
+      }
+    });
+  }
+
+  function openMessageMenu(anchor, messageId) {
+    const contact = getContact();
+    if (!contact || !anchor) return;
+    const message = contact.messages.find(item => item.id === messageId);
+    if (!message) return;
+    const fav = isFavorited(contact.id, message.id, 'me');
+    const canRecall = message.from === 'me' && !message.recalled && Date.now() - message.at <= RECALL_WINDOW;
+    const items = [];
+    if (!message.recalled) {
+      items.push({ icon:'reply', label:'引用回复', onClick: () => quoteMessage(contact, message) });
+      items.push({ icon:'star', label:fav ? '取消收藏' : '收藏', onClick: () => toggleMessageFavorite(contact, message) });
+    }
+    if (message.from === 'me' && !message.recalled) {
+      items.push({
+        icon:'undo',
+        label:canRecall ? '撤回' : '撤回（超过 2 分钟）',
+        onClick: () => {
+          if (!canRecall) showToast('超过 2 分钟，不能撤回了', 'warn');
+          else recallMessage(contact, message, true);
+        }
+      });
+    }
+    items.push({ separator:true });
+    items.push({ icon:'trash', label:'删除', danger:true, onClick: () => deleteMessage(contact, message) });
+    openMenu(anchor, items);
+  }
+
+  function scheduleContactRecall(message) {
+    if (!message || Math.random() > 0.12) return;
+    message.recallAt = Date.now() + randomInt(8, 28) * 1000;
+  }
+
+  function contactFavoriteRandom(contact) {
+    if (!contact || Math.random() > 0.2) return;
+    const pool = contact.messages.filter(message => !message.recalled);
+    if (!pool.length) return;
+    const message = pool[Math.floor(Math.random() * pool.length)];
+    if (!isFavorited(contact.id, message.id, 'them')) {
+      setFavorite(contact, message, 'them', true);
+    }
+  }
+
+  function contactSocialTick(now) {
+    let changed = false;
+    let touchedActive = false;
+    for (const contact of state.contacts) {
+      for (const message of contact.messages) {
+        if (message.from !== 'them' || message.recalled || !message.recallAt || message.recallAt > now) continue;
+        message.recalled = true;
+        message.recalledAt = now;
+        purgeMessageFavorites(contact.id, message.id);
+        if (ui.quoteTarget && ui.quoteTarget.contactId === contact.id && ui.quoteTarget.id === message.id) {
+          clearQuoteTarget();
+        }
+        if (contact.id === selectedContactId) touchedActive = true;
+        changed = true;
+      }
+    }
+    if (!changed) return;
+    saveState();
+    renderContacts();
+    if (touchedActive) renderChatMessages(false);
+  }
+
+  function renderFavorites() {
+    const favorites = [...(state.favorites || [])].sort((a, b) => b.at - a.at);
+    els.favoritesCount.textContent = String(favorites.length);
+    if (!favorites.length) {
+      els.favoritesList.innerHTML = `<div class="fav-empty">还没有收藏消息。<br>在聊天里点消息旁边的「⋯」即可收藏。</div>`;
+      return;
+    }
+    const section = (title, list) => {
+      if (!list.length) return '';
+      return `<div class="fav-section">${esc(title)}</div>` + list.map(item => {
+        const contact = state.contacts.find(c => c.id === item.contactId);
+        const message = contact && contact.messages.find(m => m.id === item.messageId);
+        if (!contact || !message) return '';
+        const excerpt = messageExcerpt(message, contact);
+        return `<button class="fav-row" type="button" data-fav-contact="${esc(contact.id)}" data-fav-message="${esc(message.id)}">
+          <span class="fav-avatar" style="${avatarStyle(contact)}">${contactAvatarInner(contact)}</span>
+          <span class="fav-copy">
+            <strong>${esc(contact.name)}</strong>
+            <span>${esc(fmtShortTime(item.at))}</span>
+            <em>${esc(excerpt)}</em>
+          </span>
+        </button>`;
+      }).join('');
+    };
+    const mine = favorites.filter(item => item.by === 'me');
+    const theirs = favorites.filter(item => item.by === 'them');
+    els.favoritesList.innerHTML = `${section('我收藏的', mine)}${section('TA 的收藏', theirs)}`;
+  }
+
+  function openFavorites() {
+    renderFavorites();
+    closeDialog(els.settingsDialog);
+    openDialog(els.favoritesDialog);
+  }
+
+  function openFavoriteMessage(contactId, messageId) {
+    const contact = state.contacts.find(item => item.id === contactId);
+    const message = contact && contact.messages.find(item => item.id === messageId);
+    if (!contact || !message) {
+      showToast('这条消息已经不在了', 'warn');
+      return;
+    }
+    closeDialog(els.favoritesDialog);
+    selectContact(contact.id);
+    requestAnimationFrame(() => {
+      setTimeout(() => jumpToMessage(message.id), 80);
+    });
+  }
+
   function renderCategoryChips() {
     const contact = getContact();
     if (!contact) {
       els.categoryChips.innerHTML = '';
       return;
     }
-    if (ui.libCategory !== 'all' && !contact.categories.some(c => c.id === ui.libCategory)) {
+    if (ui.libCategory !== 'all' && ui.libCategory !== 'voice' && !contact.categories.some(c => c.id === ui.libCategory)) {
       ui.libCategory = 'all';
     }
     const total = contact.cards.length;
+    const voiceCount = contact.cards.filter(card => card.audioId || card.audioData).length;
     let html = `<button class="cat-chip${ui.libCategory === 'all' ? ' active' : ''}" type="button" data-lib-cat="all">
       全部 <span class="n">${total}</span>
+    </button>
+    <button class="cat-chip${ui.libCategory === 'voice' ? ' active' : ''}" type="button" data-lib-cat="voice">
+      <i class="cat-dot" style="--c:#1d9bf0"></i>语音字卡 <span class="n">${voiceCount}</span>
     </button>`;
     html += contact.categories.map(cat => {
       const count = contact.cards.filter(card => card.categoryId === cat.id).length;
@@ -4008,10 +4514,12 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
     if (els.libSearch.value !== ui.libQuery) els.libSearch.value = ui.libQuery;
     renderCategoryChips();
 
-    if (ui.libCategory !== 'all' && !contact.categories.some(c => c.id === ui.libCategory)) ui.libCategory = 'all';
+    if (ui.libCategory !== 'all' && ui.libCategory !== 'voice' && !contact.categories.some(c => c.id === ui.libCategory)) ui.libCategory = 'all';
     const query = ui.libQuery.trim().toLowerCase();
     const filtered = contact.cards.filter(card => {
-      const catMatch = ui.libCategory === 'all' || card.categoryId === ui.libCategory;
+      const hasVoice = !!(card.audioId || card.audioData);
+      const catMatch = ui.libCategory === 'all'
+        || (ui.libCategory === 'voice' ? hasVoice : card.categoryId === ui.libCategory);
       const cat = getCategory(contact, card.categoryId);
       const hay = `${card.text || ''} ${cat ? cat.name : ''}`.toLowerCase();
       return catMatch && (!query || hay.includes(query));
@@ -4029,10 +4537,10 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
     }
     if (!filtered.length) {
       els.libraryList.innerHTML = `<div class="lib-empty">
-        <div class="empty-ico">${icon('search')}</div>
-        <strong>没有找到字卡</strong>
-        <p>换个分类或关键词试试。</p>
-        <button type="button" data-clear-lib-filter>清除筛选</button>
+        <div class="empty-ico">${icon(ui.libCategory === 'voice' ? 'mic' : 'search')}</div>
+        <strong>${ui.libCategory === 'voice' ? '还没有语音字卡' : '没有找到字卡'}</strong>
+        <p>${ui.libCategory === 'voice' ? '点右上角「语音」直接上传 MP3，或新建字卡时加一段语音。' : '换个分类或关键词试试。'}</p>
+        <button type="button" data-clear-lib-filter>${ui.libCategory === 'voice' ? '查看全部字卡' : '清除筛选'}</button>
       </div>`;
       return;
     }
@@ -4169,6 +4677,37 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
     }
   }
 
+  function refreshAutoHints() {
+    const contact = getContact();
+    if (!contact) return;
+    const rpOn = els.redPacketSwitch.classList.contains('on');
+    const feedOn = els.feedAutoSwitch.classList.contains('on');
+    els.redPacketSwitch.setAttribute('aria-checked', String(rpOn));
+    els.redPacketSwitch.setAttribute('aria-label', rpOn ? '关闭随机发红包' : '开启随机发红包');
+    els.feedAutoSwitch.setAttribute('aria-checked', String(feedOn));
+    els.feedAutoSwitch.setAttribute('aria-label', feedOn ? '关闭自动发动态' : '开启自动发动态');
+    if (!rpOn) {
+      els.redPacketHint.textContent = '关闭中。开启后页面打开时生效。';
+    } else {
+      const mins = contact.redPacketNextAt && contact.redPacketNextAt > Date.now()
+        ? Math.max(1, Math.round((contact.redPacketNextAt - Date.now()) / 60000))
+        : null;
+      els.redPacketHint.textContent = contact.redPacketAuto && mins
+        ? `已开启 · 下一次约在 ${mins} 分钟后。`
+        : '已开启 · 保存后会重新安排下一次红包。';
+    }
+    if (!feedOn) {
+      els.feedAutoHint.textContent = '关闭中。开启后页面打开时生效。';
+    } else {
+      const mins = contact.feedNextAt && contact.feedNextAt > Date.now()
+        ? Math.max(1, Math.round((contact.feedNextAt - Date.now()) / 60000))
+        : null;
+      els.feedAutoHint.textContent = contact.feedAuto && mins
+        ? `已开启 · 下一次约在 ${mins} 分钟后。`
+        : '已开启 · 保存后会重新安排下一次动态。';
+    }
+  }
+
   function readReplySettingsForm() {
     return {
       minDelay: clampInt(els.replyMinDelay.value, 1, 3600, 5),
@@ -4204,7 +4743,7 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
     if (!available) {
       els.replySummary.textContent = '这个联系人还没有字卡，暂时不会自动回复。';
     } else if (s.mergeEnabled) {
-      els.replySummary.textContent = `TA 会在 ${delay} 秒后回复 ${count} 张字卡，有 ${s.mergeChance}% 概率随机拼成一张。`;
+      els.replySummary.textContent = `TA 会在 ${delay} 秒后回复 ${count} 张字卡，有 ${s.mergeChance}% 概率随机拼成一句。`;
     } else {
       els.replySummary.textContent = `TA 会在 ${delay} 秒后回复 ${count} 张字卡，不拼字卡。`;
     }
@@ -4232,8 +4771,15 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
     els.replyMergeChance.value = String(s.mergeChance);
     els.replyMergeSwitch.classList.toggle('on', s.mergeEnabled);
     els.proactiveSwitch.classList.toggle('on', !!contact.proactiveEnabled);
+    els.redPacketSwitch.classList.toggle('on', !!contact.redPacketAuto);
+    els.feedAutoSwitch.classList.toggle('on', !!contact.feedAuto);
+    els.redPacketMin.value = String(contact.redPacketMin || 30);
+    els.redPacketMax.value = String(contact.redPacketMax || 180);
+    els.feedAutoMin.value = String(contact.feedAutoMin || 60);
+    els.feedAutoMax.value = String(contact.feedAutoMax || 360);
     refreshReplySummary();
     refreshProactiveHint();
+    refreshAutoHints();
   }
 
   function openReplySettings() {
@@ -4265,6 +4811,38 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
     }
     if (!proactive) contact.proactiveNextAt = null;
     contact.proactiveEnabled = proactive;
+
+    const rpMin = clampInt(els.redPacketMin.value, 1, 10080, 30);
+    const rpMax = clampInt(els.redPacketMax.value, 1, 10080, 180);
+    if (rpMin > rpMax) {
+      showToast('红包最短时间不能大于最长时间', 'warn');
+      els.redPacketMin.focus();
+      return;
+    }
+    const feedMin = clampInt(els.feedAutoMin.value, 1, 10080, 60);
+    const feedMax = clampInt(els.feedAutoMax.value, 1, 10080, 360);
+    if (feedMin > feedMax) {
+      showToast('动态最短时间不能大于最长时间', 'warn');
+      els.feedAutoMin.focus();
+      return;
+    }
+    const rpOn = els.redPacketSwitch.classList.contains('on');
+    const feedOn = els.feedAutoSwitch.classList.contains('on');
+    if (rpOn && (!contact.redPacketAuto || !contact.redPacketNextAt)) {
+      contact.redPacketNextAt = Date.now() + randomInt(rpMin, rpMax) * 60000;
+    }
+    if (!rpOn) contact.redPacketNextAt = null;
+    contact.redPacketAuto = rpOn;
+    contact.redPacketMin = rpMin;
+    contact.redPacketMax = rpMax;
+    if (feedOn && (!contact.feedAuto || !contact.feedNextAt)) {
+      contact.feedNextAt = Date.now() + randomInt(feedMin, feedMax) * 60000;
+    }
+    if (!feedOn) contact.feedNextAt = null;
+    contact.feedAuto = feedOn;
+    contact.feedAutoMin = feedMin;
+    contact.feedAutoMax = feedMax;
+
     contact.replySettings = next;
     saveState();
     closeDialog(els.replySettingsDialog);
@@ -4281,7 +4859,15 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
     els.replyMergeSwitch.setAttribute('aria-checked', 'true');
     els.replyMergeChance.value = String(defaults.mergeChance);
     els.proactiveSwitch.classList.remove('on');
-    updateReplySettingsForm();
+    els.redPacketSwitch.classList.remove('on');
+    els.feedAutoSwitch.classList.remove('on');
+    els.redPacketMin.value = '30';
+    els.redPacketMax.value = '180';
+    els.feedAutoMin.value = '60';
+    els.feedAutoMax.value = '360';
+    refreshReplySummary();
+    refreshProactiveHint();
+    refreshAutoHints();
   }
 
   function queueAutoReply(contact) {
@@ -4302,25 +4888,38 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
     }
     const chosen = pool.slice(0, count);
     const merged = settings.mergeEnabled && count > 1 && Math.random() * 100 < settings.mergeChance;
+    const userMessages = contact.messages.filter(message => message.from === 'me' && !message.recalled);
+    const quote = userMessages.length && Math.random() < 0.34
+      ? quoteSnapshot(userMessages[Math.floor(Math.random() * userMessages.length)], contact)
+      : null;
+    const created = [];
     if (merged) {
-      contact.messages.push({
+      const message = {
         id: uid('msg'),
         from: 'them',
         type: 'combo',
         at: now,
         cards: chosen.map(card => snapshotCard(card, contact))
-      });
+      };
+      if (quote) message.quote = quote;
+      contact.messages.push(message);
+      created.push(message);
     } else {
       chosen.forEach((card, index) => {
-        contact.messages.push({
+        const message = {
           id: uid('msg'),
           from: 'them',
           type: 'card',
           at: now + index,
           card: snapshotCard(card, contact)
-        });
+        };
+        if (index === 0 && quote) message.quote = quote;
+        contact.messages.push(message);
+        created.push(message);
       });
     }
+    created.forEach(scheduleContactRecall);
+    contactFavoriteRandom(contact);
     return true;
   }
 
@@ -4345,6 +4944,10 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
     }
     tickRedPackets(now);
     proactiveTick(now);
+    redPacketAutoTick(now);
+    feedAutoTick(now);
+    contactSocialTick(now);
+    contactCoverTick(now);
     commentReplyTick(now);
   }
 
@@ -4374,9 +4977,12 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
       const text = cardTexts.length
         ? cardTexts[Math.floor(Math.random() * cardTexts.length)]
         : PROACTIVE_TEXTS[Math.floor(Math.random() * PROACTIVE_TEXTS.length)];
-      contact.messages.push({
+      const message = {
         id: uid('msg'), from: 'them', type: 'text', text, at: now, proactive: true
-      });
+      };
+      contact.messages.push(message);
+      scheduleContactRecall(message);
+      contactFavoriteRandom(contact);
       contact.proactiveNextAt = now + randomInt(10, 1800) * 60000;
       changed = true;
       sent.push(contact);
@@ -4392,6 +4998,73 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
         showToast(`${sent[0].name} 主动发来一条消息`);
       }
     }
+  }
+
+  const RED_PACKET_BLESSINGS = ['恭喜发财，大吉大利', '给你一点小惊喜', '今天也要开心', '请收下这份心意', '随手一个小红包'];
+
+  function redPacketAutoTick(now) {
+    let changed = false;
+    const sent = [];
+    for (const contact of state.contacts) {
+      if (!contact.redPacketAuto) continue;
+      if (!contact.redPacketNextAt) {
+        contact.redPacketNextAt = now + randomInt(contact.redPacketMin || 30, contact.redPacketMax || 180) * 60000;
+        changed = true;
+        continue;
+      }
+      if (contact.redPacketNextAt > now) continue;
+      const amount = randomInt(100, 2000) / 100;
+      const blessing = RED_PACKET_BLESSINGS[Math.floor(Math.random() * RED_PACKET_BLESSINGS.length)];
+      contact.messages.push({
+        id: uid('msg'),
+        from: 'them',
+        type: 'redpacket',
+        at: now,
+        redpacket: {
+          amount,
+          blessing,
+          opened: false,
+          openedBy: null,
+          openedAt: null,
+          autoClaimAt: null
+        }
+      });
+      contact.redPacketNextAt = now + randomInt(contact.redPacketMin || 30, contact.redPacketMax || 180) * 60000;
+      changed = true;
+      sent.push(contact);
+    }
+    if (!changed) return;
+    saveState();
+    renderContacts();
+    const active = sent.find(contact => contact.id === selectedContactId);
+    if (active) {
+      ui.scrollNext = true;
+      renderChatHeader();
+      renderChatMessages();
+      showToast(`${active.name}发来一个随机红包`);
+    }
+  }
+
+  function feedAutoTick(now) {
+    let changed = false;
+    const posted = [];
+    for (const contact of state.contacts) {
+      if (!contact.feedAuto) continue;
+      if (!contact.feedNextAt) {
+        contact.feedNextAt = now + randomInt(contact.feedAutoMin || 60, contact.feedAutoMax || 360) * 60000;
+        changed = true;
+        continue;
+      }
+      if (contact.feedNextAt > now) continue;
+      generateFeedPost(contact, { silent:true, at:now });
+      contact.feedNextAt = now + randomInt(contact.feedAutoMin || 60, contact.feedAutoMax || 360) * 60000;
+      changed = true;
+      posted.push(contact);
+    }
+    if (!changed) return;
+    saveState();
+    if (ui.page === 'feed') renderFeed();
+    else if (ui.page === 'contactProfile' && posted.some(contact => contact.id === ui.profileContactId)) renderContactProfile();
   }
 
   function startAutoReplies() {
@@ -4528,6 +5201,7 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
     closeDrawers();
     ui.page = 'feed';
     ui.commentReplyTarget = null;
+    clearQuoteTarget();
     ensureAllFeedPosts();
     renderAll({ forceScroll:false });
     requestAnimationFrame(() => { els.feedList.scrollTop = 0; });
@@ -4548,6 +5222,7 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
     closeDrawers();
     ui.page = 'profile';
     ui.commentReplyTarget = null;
+    clearQuoteTarget();
     renderAll({ forceScroll:false });
     requestAnimationFrame(() => {
       const scroll = els.profileView.querySelector('.profile-scroll');
@@ -4560,6 +5235,111 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
     renderAll({ forceScroll:true });
   }
 
+  function ensureContactCover(contact, force = false) {
+    if (!contact) return false;
+    const now = Date.now();
+    let changed = false;
+    if (!contact.coverNextAt) {
+      contact.coverNextAt = now + randomInt(1, 10) * DAY_MS;
+      changed = true;
+    }
+    const due = !contact.coverNextAt || contact.coverNextAt <= now;
+    if (force || !contact.coverSrc || due) {
+      const images = allAlbumImages();
+      if (images.length) {
+        const image = images[Math.floor(Math.random() * images.length)];
+        contact.coverSrc = image.src;
+        contact.coverImageId = image.id;
+        contact.coverUpdatedAt = now;
+        contact.coverNextAt = now + randomInt(1, 10) * DAY_MS;
+        changed = true;
+      } else if (due) {
+        contact.coverNextAt = now + DAY_MS;
+        changed = true;
+      }
+    }
+    if (changed) saveState();
+    return changed;
+  }
+
+  function contactCoverTick(now) {
+    let changed = false;
+    let touched = null;
+    for (const contact of state.contacts) {
+      if (!contact.coverNextAt) {
+        contact.coverNextAt = now + randomInt(1, 10) * DAY_MS;
+        changed = true;
+        continue;
+      }
+      if (contact.coverNextAt > now) continue;
+      if (ensureContactCover(contact, true)) {
+        changed = true;
+        if (contact.id === ui.profileContactId) touched = contact;
+      }
+    }
+    if (changed) saveState();
+    if (touched && ui.page === 'contactProfile') renderContactProfile();
+  }
+
+  function openContactProfile(contactId) {
+    const contact = state.contacts.find(item => item.id === contactId);
+    if (!contact) return;
+    closeAllPopovers();
+    closeMenu();
+    closeDrawers();
+    selectedContactId = contact.id;
+    state.activeContactId = contact.id;
+    ui.page = 'contactProfile';
+    ui.profileContactId = contact.id;
+    ui.commentReplyTarget = null;
+    clearQuoteTarget();
+    ensureAllFeedPosts();
+    ensureContactCover(contact, !contact.coverSrc);
+    saveState();
+    renderAll({ forceScroll:false });
+    requestAnimationFrame(() => {
+      const scroll = els.contactProfileView.querySelector('.profile-scroll');
+      if (scroll) scroll.scrollTop = 0;
+    });
+  }
+
+  function closeContactProfile() {
+    ui.page = 'messages';
+    renderAll({ forceScroll:true });
+  }
+
+  function renderContactProfile() {
+    const contact = state.contacts.find(item => item.id === ui.profileContactId) || getContact();
+    if (!contact) return;
+    const snapshot = capturePostAreaFocus(els.contactProfilePosts);
+    const handle = contact.handle ? `@${contact.handle}` : '本地联系人';
+    const days = Math.max(1, Math.floor((Date.now() - (Number(contact.createdAt) || Date.now())) / DAY_MS) + 1);
+    els.contactProfileTopName.textContent = contact.name;
+    els.contactProfileTopHandle.textContent = handle;
+    els.contactProfileName.textContent = contact.name;
+    els.contactProfileHandle.textContent = handle;
+    els.contactProfileBio.textContent = `认识 ${days} 天 · 背景每 1–10 天从相册随机更换`;
+    els.contactProfileAvatar.style.cssText = `--a:${contact.colorA};--b:${contact.colorB}`;
+    els.contactProfileAvatar.innerHTML = contactAvatarInner(contact);
+    applyBannerStyle(els.contactProfileBanner, contact.coverSrc, contact.colorA, contact.colorB);
+    els.contactProfilePostCount.textContent = String((contact.posts || []).length);
+    els.contactProfileCardCount.textContent = String(contact.cards.length);
+    els.contactProfileMessageCount.textContent = String(contact.messages.length);
+    const posts = [...(contact.posts || [])].sort((a, b) => b.at - a.at);
+    if (!posts.length) {
+      els.contactProfilePosts.innerHTML = `<div class="feed-empty">
+        <div class="empty-ico">${icon('grid')}</div>
+        <strong>TA 还没有发动态</strong>
+        等 TA 发一条，或回到聊天里聊聊。
+      </div>`;
+      return;
+    }
+    els.contactProfilePosts.innerHTML = posts
+      .map(post => renderPostItem({ post, contact, mine: false }))
+      .join('');
+    restorePostAreaFocus(els.contactProfilePosts, snapshot);
+  }
+
   function updatePageView() {
     const page = ui.page;
     const pageMode = page !== 'messages';
@@ -4567,11 +5347,13 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
     els.standalonePage.hidden = !pageMode;
     els.feedView.hidden = page !== 'feed';
     els.profileView.hidden = page !== 'profile';
+    els.contactProfileView.hidden = page !== 'contactProfile';
     els.railChat.classList.toggle('active', page === 'messages');
     els.railFeed.classList.toggle('active', page === 'feed');
     els.railProfile.classList.toggle('active', page === 'profile');
     if (page === 'feed') renderFeed();
     if (page === 'profile') renderProfile();
+    if (page === 'contactProfile') renderContactProfile();
   }
 
   function commentAuthorName(comment, item) {
@@ -4587,7 +5369,7 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
     }
     const contact = commentContactFor(comment, item);
     if (!contact) return `<div class="avatar" style="--a:#536471;--b:#16181c">?</div>`;
-    return `<div class="avatar" style="${avatarStyle(contact)}">${esc(initialOf(contact.name))}</div>`;
+    return `<div class="avatar" style="${avatarStyle(contact)}">${contactAvatarInner(contact)}</div>`;
   }
 
   function renderCommentRow(comment, post, item, isReply = false) {
@@ -4633,7 +5415,7 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
       </div>
     </div>` : '';
     return `<article class="post${item.mine ? ' mine' : ''}" data-post-id="${esc(post.id)}">
-      <div class="avatar md" style="--a:${esc(author.colorA)};--b:${esc(author.colorB)}">${esc(initialOf(author.name))}</div>
+      <div class="avatar md post-avatar-link" data-open-post-profile="${item.mine ? 'me' : esc(item.contact.id)}" style="--a:${esc(author.colorA)};--b:${esc(author.colorB)}">${item.mine ? esc(initialOf(author.name)) : contactAvatarInner(item.contact)}</div>
       <div class="post-main">
         <div class="post-head">
           <span class="post-author">${esc(author.name)}</span>
@@ -4884,15 +5666,22 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
     });
   }
 
+  function postAreaContainer() {
+    if (ui.page === 'profile') return els.profilePosts;
+    if (ui.page === 'contactProfile') return els.contactProfilePosts;
+    return els.feedList;
+  }
+
   function renderCurrentPostsPage() {
     if (ui.page === 'feed') renderFeed();
     else if (ui.page === 'profile') renderProfile();
+    else if (ui.page === 'contactProfile') renderContactProfile();
   }
 
   function addPostComment(postId) {
     const item = findFeedItem(postId);
     if (!item) return;
-    const container = ui.page === 'profile' ? els.profilePosts : els.feedList;
+    const container = postAreaContainer();
     const input = container.querySelector(`[data-comment-input="${CSS.escape(postId)}"]`);
     const text = input ? input.value.trim() : '';
     if (!text) { if (input) input.focus(); return; }
@@ -4942,7 +5731,11 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
         parentId: entry.parentId || null,
         replyTo: '你'
       });
-      if (ui.page === 'feed' || (ui.page === 'profile' && item.mine)) touchedPage = true;
+      if (ui.page === 'feed'
+        || (ui.page === 'profile' && item.mine)
+        || (ui.page === 'contactProfile' && item.contact && item.contact.id === ui.profileContactId)) {
+        touchedPage = true;
+      }
       changed = true;
     }
     if (!changed) return;
@@ -5078,6 +5871,7 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
     syncRailProfileAvatar();
     renderChatHeader();
     renderChatMessages(options.forceScroll !== false);
+    applyChatBackground();
     renderLibrary();
     if (!els.cardPicker.hidden) renderCardPicker();
     if (!els.stickerPicker.hidden) renderStickerPanel();
@@ -5105,6 +5899,7 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
     ui.page = 'messages';
     ui.openComments.clear();
     ui.commentReplyTarget = null;
+    clearQuoteTarget();
     ui.libCategory = 'all';
     ui.libQuery = '';
     ui.pickerCategory = 'all';
@@ -5148,9 +5943,11 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
     if (!contact) { ensureContact(); return; }
     const text = els.composerInput.value.trim();
     if (!text) return;
-    contact.messages.push({
+    const message = {
       id: uid('msg'), from: 'me', type: 'text', text, at: Date.now()
-    });
+    };
+    attachQuote(message);
+    contact.messages.push(message);
     queueAutoReply(contact);
     saveState();
     els.composerInput.value = '';
@@ -5169,9 +5966,11 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
     const card = getCard(contact, cardId);
     if (!card) { showToast('这张字卡已经不在了', 'warn'); return; }
     const snapshot = snapshotCard(card, contact);
-    contact.messages.push({
+    const message = {
       id: uid('msg'), from: 'me', type: 'card', at: Date.now(), card: snapshot
-    });
+    };
+    attachQuote(message);
+    contact.messages.push(message);
     card.uses = (Number(card.uses) || 0) + 1;
     queueAutoReply(contact);
     saveState();
@@ -5200,9 +5999,11 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
   function sendSticker(sticker) {
     const contact = getContact();
     if (!contact || !sticker) return;
-    contact.messages.push({
+    const message = {
       id: uid('msg'), from: 'me', type: 'sticker', at: Date.now(), sticker: stickerPayload(sticker)
-    });
+    };
+    attachQuote(message);
+    contact.messages.push(message);
     queueAutoReply(contact);
     saveState();
     closeAllPopovers();
@@ -5211,36 +6012,6 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
     renderChatHeader();
     renderChatMessages();
     renderContacts();
-  }
-
-  function bumpAvatar() {
-    [els.chatAvatar].forEach(node => {
-      if (!node) return;
-      node.classList.remove('pat-bump');
-      void node.offsetWidth;
-      node.classList.add('pat-bump');
-      setTimeout(() => node.classList.remove('pat-bump'), 520);
-    });
-  }
-
-  function sendPat() {
-    const contact = ensureContact();
-    if (!contact) return;
-    contact.messages.push({
-      id: uid('msg'), from: 'me', type: 'pat', at: Date.now()
-    });
-    queueAutoReply(contact);
-    saveState();
-    closeAllPopovers();
-    closeMenu();
-    ui.scrollNext = true;
-    renderChatHeader();
-    renderChatMessages();
-    renderContacts();
-    bumpAvatar();
-    if (navigator.vibrate) {
-      try { navigator.vibrate(18); } catch (err) {}
-    }
   }
 
   function redPacketPreviewMarkup() {
@@ -5295,7 +6066,7 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
     const blessing = (els.redPacketBlessing.value.trim() || '恭喜发财，大吉大利').slice(0, 24);
     const from = ui.redPacketDirection === 'them' ? 'them' : 'me';
     const now = Date.now();
-    contact.messages.push({
+    const message = {
       id: uid('msg'),
       from,
       type: 'redpacket',
@@ -5308,7 +6079,10 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
         openedAt: null,
         autoClaimAt: from === 'me' ? now + 3200 : null
       }
-    });
+    };
+    if (from === 'me') attachQuote(message);
+    else if (ui.quoteTarget) clearQuoteTarget();
+    contact.messages.push(message);
     if (from === 'me') queueAutoReply(contact);
     saveState();
     closeDialog(els.redPacketDialog);
@@ -5383,6 +6157,7 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
   function openContactDialog(contactId = null) {
     const contact = contactId ? state.contacts.find(c => c.id === contactId) : null;
     ui.editingContactId = contact ? contact.id : null;
+    ui.contactAvatarDraft = contact ? contact.avatarSrc || null : null;
     ui.contactColorIndex = contact
       ? Math.max(0, PALETTES.findIndex(p => p.a === contact.colorA && p.b === contact.colorB))
       : (state.contacts.length % PALETTES.length);
@@ -5412,7 +6187,12 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
     const palette = PALETTES[ui.contactColorIndex] || PALETTES[0];
     const name = els.contactNameInput.value.trim();
     els.contactPreviewAvatar.style.cssText = `--a:${palette.a};--b:${palette.b}`;
-    els.contactPreviewAvatar.textContent = initialOf(name || '新');
+    if (ui.contactAvatarDraft) {
+      els.contactPreviewAvatar.innerHTML = `<img src="${esc(ui.contactAvatarDraft)}" alt="联系人头像">`;
+    } else {
+      els.contactPreviewAvatar.textContent = initialOf(name || '新');
+    }
+    els.removeContactAvatar.disabled = !ui.contactAvatarDraft;
   }
 
   function saveContact() {
@@ -5436,6 +6216,7 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
       contact.handle = handle;
       contact.colorA = palette.a;
       contact.colorB = palette.b;
+      contact.avatarSrc = ui.contactAvatarDraft || null;
     } else {
       contact = {
         id: uid('contact'),
@@ -5443,6 +6224,7 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
         handle,
         colorA: palette.a,
         colorB: palette.b,
+        avatarSrc: ui.contactAvatarDraft || null,
         createdAt: Date.now(),
         categories: makeDefaultCategories(),
         cards: [],
@@ -5451,6 +6233,18 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
         pendingReply: null,
         proactiveEnabled: false,
         proactiveNextAt: null,
+        redPacketAuto: false,
+        redPacketMin: 30,
+        redPacketMax: 180,
+        redPacketNextAt: null,
+        feedAuto: false,
+        feedAutoMin: 60,
+        feedAutoMax: 360,
+        feedNextAt: null,
+        coverSrc: null,
+        coverImageId: null,
+        coverNextAt: null,
+        coverUpdatedAt: null,
         posts: []
       };
       state.contacts.push(contact);
@@ -5475,17 +6269,10 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
     const contact = getContact();
     if (!contact) return;
     openMenu(els.chatMore, [
-      { icon:'hand', label:'拍一拍', onClick: sendPat },
-      { icon:'redpacket', label:'发红包', onClick: openRedPacketDialog },
-      { icon:'sliders', label:'字卡回复设置', onClick: openReplySettings },
-      { separator:true },
-      { icon:'grid', label:'查看动态', onClick: openFeed },
-      { icon:'user', label:'个人主页', onClick: openProfilePage },
-      { icon:'image', label:'我的相册', onClick: openAlbumManager },
-      { icon:'cards', label:'打开字卡库', onClick: openLibraryPanel },
+      { icon:'user', label:'查看 TA 的主页', onClick: () => openContactProfile(contact.id) },
       { icon:'edit', label:'编辑联系人', onClick: () => openContactDialog(contact.id) },
       { icon:'refresh', label:'清空聊天', onClick: () => clearChat(contact) },
-      { icon:currentTheme === 'light' ? 'moon' : 'sun', label:currentTheme === 'light' ? '切换到深色模式' : '切换到浅色模式', onClick: toggleTheme },
+      { icon:'user', label:'我的主页', onClick: openProfilePage },
       { icon:'settings', label:'设置', onClick: openSettings },
       { separator:true },
       { icon:'trash', label:'删除联系人', danger:true, onClick: () => deleteContact(contact) }
@@ -5502,8 +6289,13 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
       text: `只会清空和「${contact.name}」的聊天记录，字卡库不会受影响。`,
       confirmText: '清空',
       onConfirm: () => {
+        const messageIds = new Set(contact.messages.map(message => message.id));
         contact.messages = [];
         contact.pendingReply = null;
+        state.favorites = (state.favorites || []).filter(item =>
+          !(item.contactId === contact.id && messageIds.has(item.messageId))
+        );
+        if (ui.quoteTarget && ui.quoteTarget.contactId === contact.id) clearQuoteTarget();
         saveState();
         ui.scrollNext = true;
         renderChatHeader();
@@ -5523,11 +6315,14 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
         const index = state.contacts.findIndex(c => c.id === contact.id);
         if (index < 0) return;
         const removed = JSON.parse(JSON.stringify(contact));
+        const removedFavorites = (state.favorites || []).filter(item => item.contactId === contact.id);
+        state.favorites = (state.favorites || []).filter(item => item.contactId !== contact.id);
         state.contacts.splice(index, 1);
         if (selectedContactId === contact.id) {
           const next = state.contacts[Math.min(index, state.contacts.length - 1)];
           selectedContactId = next ? next.id : null;
         }
+        if (ui.page === 'contactProfile' && ui.profileContactId === contact.id) ui.page = 'messages';
         state.activeContactId = selectedContactId;
         saveState();
         closeDrawers();
@@ -5535,6 +6330,7 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
         renderAll({ forceScroll: true });
         showToast(`已删除 ${contact.name}`, '撤销', () => {
           state.contacts.splice(Math.min(index, state.contacts.length), 0, removed);
+          state.favorites = [...(state.favorites || []), ...removedFavorites];
           selectedContactId = removed.id;
           state.activeContactId = removed.id;
           saveState();
@@ -5574,8 +6370,6 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
     closeAllPopovers();
     if (tool === 'cards') toggleCardPicker();
     else if (tool === 'stickers') toggleStickerPicker();
-    else if (tool === 'voice') openCardDialog(null);
-    else if (tool === 'pat') sendPat();
     else if (tool === 'redpacket') openRedPacketDialog();
     else if (tool === 'reply') openReplySettings();
     else if (tool === 'feed') openFeed();
@@ -5759,6 +6553,60 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
     if (editor.pendingBlob) return true;
     if (editor.removeAudio) return false;
     return !!(editor.existingAudioId || editor.existingAudioData);
+  }
+
+  async function uploadVoiceCard(file) {
+    const contact = ensureContact();
+    if (!contact || !file) return;
+    if (!isAudioFile(file)) {
+      showToast('请选择 MP3、M4A、WAV 等音频文件', 'warn');
+      return;
+    }
+    if (file.size > MAX_AUDIO_BYTES) {
+      showToast('音频太大了，请选择 15MB 以内的文件', 'warn');
+      return;
+    }
+    const mime = audioMimeForFile(file);
+    const audioBlob = file.type === mime ? file : new Blob([file], { type: mime });
+    const duration = await getBlobDuration(audioBlob);
+    if (duration > MAX_VOICE_SECONDS + 1) {
+      showToast(`语音最长 ${MAX_VOICE_SECONDS} 秒，请先裁剪`, 'warn');
+      return;
+    }
+    showToast('正在保存语音字卡…');
+    let audioId = null;
+    let audioData = null;
+    try {
+      audioId = uid('audio');
+      await putAudioBlob(audioId, audioBlob);
+    } catch (err) {
+      try {
+        audioData = await blobToDataURL(audioBlob);
+      } catch (fallbackErr) {
+        showToast('语音保存失败，请重试', 'danger');
+        return;
+      }
+    }
+    const card = {
+      id: uid('card'),
+      text: '',
+      emoji: '',
+      categoryId: contact.categories[0] ? contact.categories[0].id : null,
+      audioId,
+      audioData,
+      duration: Math.max(1, Math.round(duration) || 1),
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+      uses: 0
+    };
+    contact.cards.unshift(card);
+    ui.libCategory = 'voice';
+    ui.libQuery = '';
+    els.libSearch.value = '';
+    saveState();
+    renderAll({ forceScroll:false });
+    flashCard(card.id);
+    showToast('语音字卡已加入字库');
   }
 
   async function saveCard() {
@@ -5956,8 +6804,6 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
     const contact = getContact();
     if (!contact) return;
     openMenu(els.libMenu, [
-      { icon:'plus', label:'新建字卡', onClick: () => openCardDialog(null) },
-      { icon:'upload', label:'批量添加', onClick: openBatchDialog },
       { icon:'folder', label:'管理分类', onClick: openCategoryManager },
       { icon:'sparkle', label:'自动去重', onClick: () => dedupeContact(contact) },
       { separator:true },
@@ -6328,18 +7174,39 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
     resetRecordUi(false);
   }
 
+  const AUDIO_MIME_BY_EXT = {
+    mp3: 'audio/mpeg', m4a: 'audio/mp4', mp4: 'audio/mp4', wav: 'audio/wav',
+    ogg: 'audio/ogg', oga: 'audio/ogg', opus: 'audio/ogg', aac: 'audio/aac',
+    flac: 'audio/flac', webm: 'audio/webm'
+  };
+
+  function audioMimeForFile(file) {
+    if (file && file.type && file.type.startsWith('audio/')) return file.type;
+    const ext = String(file && file.name || '').split('.').pop().toLowerCase();
+    return AUDIO_MIME_BY_EXT[ext] || 'audio/mpeg';
+  }
+
+  function isAudioFile(file) {
+    if (!file) return false;
+    if (file.type && (file.type.startsWith('audio/') || file.type === 'video/mp4')) return true;
+    const ext = String(file.name || '').split('.').pop().toLowerCase();
+    return !!AUDIO_MIME_BY_EXT[ext];
+  }
+
   async function handleAudioFile(file) {
     const editor = ui.editor;
     if (!editor || !file) return;
-    if (!file.type.startsWith('audio/')) {
-      showToast('请选择音频文件', 'warn');
+    if (!isAudioFile(file)) {
+      showToast('请选择 MP3、M4A、WAV 等音频文件', 'warn');
       return;
     }
     if (file.size > MAX_AUDIO_BYTES) {
       showToast('音频太大了，请选择 15MB 以内的文件', 'warn');
       return;
     }
-    const duration = await getBlobDuration(file);
+    const mime = audioMimeForFile(file);
+    const audioBlob = file.type === mime ? file : new Blob([file], { type: mime });
+    const duration = await getBlobDuration(audioBlob);
     if (duration > MAX_VOICE_SECONDS + 1) {
       showToast(`语音最长 ${MAX_VOICE_SECONDS} 秒，请先裁剪`, 'warn');
       return;
@@ -6348,8 +7215,8 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
     if (editor.pendingUrl) {
       try { URL.revokeObjectURL(editor.pendingUrl); } catch (err) {}
     }
-    editor.pendingBlob = file;
-    editor.pendingUrl = URL.createObjectURL(file);
+    editor.pendingBlob = audioBlob;
+    editor.pendingUrl = URL.createObjectURL(audioBlob);
     editor.duration = duration > 0 ? Math.min(MAX_VOICE_SECONDS, duration) : 1;
     editor.removeAudio = false;
     editor.existingAudioId = null;
@@ -6459,28 +7326,134 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
     closeAllPopovers();
     updateSettingsStats();
     updateThemeControls();
+    renderChatBgPreview();
     openDialog(els.settingsDialog);
   }
 
-  function restoreDemo() {
+  function collectBackupAudioIds() {
+    const ids = new Set();
+    for (const contact of state.contacts) {
+      for (const card of contact.cards) {
+        if (card.audioId) ids.add(card.audioId);
+      }
+      for (const message of contact.messages) {
+        if (message.card && message.card.audioId) ids.add(message.card.audioId);
+        if (Array.isArray(message.cards)) {
+          for (const card of message.cards) if (card.audioId) ids.add(card.audioId);
+        }
+      }
+    }
+    return ids;
+  }
+
+  async function exportBackup() {
+    try {
+      showToast('正在整理备份…');
+      const audio = {};
+      for (const id of collectBackupAudioIds()) {
+        try {
+          const blob = await getAudioBlob(id);
+          if (blob) audio[id] = await blobToDataURL(blob);
+        } catch (err) {
+          console.warn('备份语音失败', id, err);
+        }
+      }
+      const payload = {
+        app: 'soul-x',
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        data: {
+          contacts: state.contacts,
+          stickers: state.stickers,
+          albums: state.albums || [],
+          commentReplies: state.commentReplies || [],
+          favorites: state.favorites || [],
+          profile: state.profile || defaultProfile(),
+          myPosts: state.myPosts || [],
+          activeContactId: selectedContactId,
+          chatBackgroundSrc: state.chatBackgroundSrc || null
+        },
+        audio
+      };
+      const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+      link.href = url;
+      link.download = `soul-x-backup-${stamp}.json`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+      showToast('备份已导出');
+    } catch (err) {
+      console.error(err);
+      showToast('导出备份失败', 'danger');
+    }
+  }
+
+  function dataUrlToBlob(dataUrl) {
+    return fetch(dataUrl).then(response => response.blob());
+  }
+
+  async function importBackupFile(file) {
+    if (!file) return;
+    if (file.size > 100 * 1024 * 1024) {
+      showToast('备份文件太大，请选择 100MB 以内的文件', 'warn');
+      return;
+    }
+    let payload;
+    try {
+      payload = JSON.parse(await file.text());
+    } catch (err) {
+      showToast('备份文件格式不正确', 'warn');
+      return;
+    }
+    const rawData = payload && payload.data ? payload.data : payload;
+    const normalized = normalizeState(rawData);
+    if (!normalized) {
+      showToast('这个文件不是 Soul·X 备份', 'warn');
+      return;
+    }
+    const cardCount = normalized.contacts.reduce((sum, contact) => sum + contact.cards.length, 0);
+    const messageCount = normalized.contacts.reduce((sum, contact) => sum + contact.messages.length, 0);
     askConfirm({
-      title: '恢复示例数据？',
-      text: '当前联系人、字卡、聊天记录、动态和相册都会被示例数据替换。',
-      confirmText: '恢复示例',
-      danger: false,
-      onConfirm: () => {
-        stopAllPlayers(true);
-        clearAudioStore();
-        state = seedState();
-        selectedContactId = state.activeContactId;
-        ui.page = 'messages';
-        saveState();
-        closeDialog(els.settingsDialog);
-        ui.libCategory = 'all';
-        ui.libQuery = '';
-        els.libSearch.value = '';
-        renderAll({ forceScroll:true });
-        showToast('已恢复示例数据');
+      title: '导入备份？',
+      text: `将恢复 ${normalized.contacts.length} 位联系人、${cardCount} 张字卡、${messageCount} 条消息。当前数据会被覆盖。`,
+      confirmText: '覆盖并导入',
+      onConfirm: async () => {
+        try {
+          stopAllPlayers(true);
+          await clearAudioStore();
+          const audio = payload && payload.audio && typeof payload.audio === 'object' ? payload.audio : {};
+          let audioCount = 0;
+          for (const [id, dataUrl] of Object.entries(audio)) {
+            try {
+              const blob = await dataUrlToBlob(dataUrl);
+              await putAudioBlob(id, blob);
+              audioCount++;
+            } catch (err) {
+              console.warn('恢复语音失败', id, err);
+            }
+          }
+          state = normalized;
+          state.chatBackgroundSrc = normalized.chatBackgroundSrc || null;
+          selectedContactId = state.contacts.some(c => c.id === rawData.activeContactId)
+            ? rawData.activeContactId
+            : (state.contacts[0] ? state.contacts[0].id : null);
+          state.activeContactId = selectedContactId;
+          ui.page = 'messages';
+          ui.commentReplyTarget = null;
+          clearQuoteTarget();
+          saveState();
+          closeDialog(els.settingsDialog);
+          closeAllPopovers();
+          renderAll({ forceScroll:true });
+          showToast(`已导入 ${cardCount} 张字卡、${messageCount} 条消息${audioCount ? `、${audioCount} 段语音` : ''}`);
+        } catch (err) {
+          console.error(err);
+          showToast('导入失败，请检查备份文件', 'danger');
+        }
       }
     });
   }
@@ -6493,7 +7466,7 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
       onConfirm: () => {
         stopAllPlayers(true);
         clearAudioStore();
-        state = { version:1, activeContactId:null, contacts:[], stickers:[], albums:[], commentReplies:[], profile:defaultProfile(), myPosts:[] };
+        state = { version:1, activeContactId:null, contacts:[], stickers:[], albums:[], commentReplies:[], favorites:[], profile:defaultProfile(), myPosts:[], chatBackgroundSrc:null };
         selectedContactId = null;
         ui.page = 'messages';
         try { localStorage.removeItem(STORAGE_KEY); } catch (err) {}
@@ -6517,7 +7490,8 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
     els.contactList.addEventListener('click', event => {
       const contactBtn = event.target.closest('[data-contact-id]');
       if (contactBtn) {
-        selectContact(contactBtn.dataset.contactId);
+        if (event.target.closest('.contact .avatar')) openContactProfile(contactBtn.dataset.contactId);
+        else selectContact(contactBtn.dataset.contactId);
         return;
       }
       if (event.target.closest('[data-empty-add]')) openContactDialog();
@@ -6530,9 +7504,29 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
       if (els.emptyAction.dataset.action === 'add-contact') openContactDialog();
       else openInboxPanel();
     });
+    els.emptySettingsBtn.addEventListener('click', openSettings);
 
     // contact dialog
     els.saveContactBtn.addEventListener('click', saveContact);
+    els.uploadContactAvatar.addEventListener('click', () => els.contactAvatarInput.click());
+    els.removeContactAvatar.addEventListener('click', () => {
+      ui.contactAvatarDraft = null;
+      updateContactPreview();
+    });
+    els.contactAvatarInput.addEventListener('change', async () => {
+      const file = els.contactAvatarInput.files && els.contactAvatarInput.files[0];
+      els.contactAvatarInput.value = '';
+      if (!file || !file.type.startsWith('image/') || file.size > 8 * 1024 * 1024) {
+        showToast('请选择 8MB 以内的图片', 'warn');
+        return;
+      }
+      try {
+        ui.contactAvatarDraft = await compressStickerImage(file);
+        updateContactPreview();
+      } catch (err) {
+        showToast('头像处理失败', 'warn');
+      }
+    });
     els.colorRow.addEventListener('click', event => {
       const btn = event.target.closest('[data-color-index]');
       if (!btn) return;
@@ -6569,13 +7563,44 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
       if (event.target.closest('[data-open-library]')) { openLibraryPanel(); return; }
       const redPacket = event.target.closest('[data-open-redpacket]');
       if (redPacket) { openRedPacket(redPacket.dataset.openRedpacket); return; }
-      if (event.target.closest('[data-pat-back]')) { sendPat(); return; }
+      const profileBtn = event.target.closest('[data-open-contact-profile]');
+      if (profileBtn) { openContactProfile(profileBtn.dataset.openContactProfile); return; }
+      const jump = event.target.closest('[data-jump-msg]');
+      if (jump) { jumpToMessage(jump.dataset.jumpMsg); return; }
+      const menuBtn = event.target.closest('[data-msg-menu]');
+      if (menuBtn) { openMessageMenu(menuBtn, menuBtn.dataset.msgMenu); return; }
     });
-    els.chatAvatar.addEventListener('dblclick', sendPat);
+    els.messageList.addEventListener('contextmenu', event => {
+      const row = event.target.closest('[data-msg-id]');
+      if (!row) return;
+      event.preventDefault();
+      openMessageMenu(row, row.dataset.msgId);
+    });
+    els.chatAvatar.addEventListener('click', () => {
+      const contact = getContact();
+      if (contact) openContactProfile(contact.id);
+    });
+    els.chatAvatar.addEventListener('keydown', event => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        const contact = getContact();
+        if (contact) openContactProfile(contact.id);
+      }
+    });
+    els.cancelQuoteBtn.addEventListener('click', clearQuoteTarget);
 
     // feed / profile pages
     els.feedBack.addEventListener('click', closeFeed);
     els.profileBack.addEventListener('click', closeProfilePage);
+    els.contactProfileBack.addEventListener('click', closeContactProfile);
+    els.contactProfileMessageBtn.addEventListener('click', () => {
+      ui.page = 'messages';
+      renderAll({ forceScroll:true });
+      setTimeout(() => els.composerInput.focus(), 60);
+    });
+    els.contactProfileEditBtn.addEventListener('click', () => {
+      if (ui.profileContactId) openContactDialog(ui.profileContactId);
+    });
     els.feedComposeBtn.addEventListener('click', openPostComposer);
     els.profileComposeBtn.addEventListener('click', openPostComposer);
     els.feedAlbumBtn.addEventListener('click', openAlbumManager);
@@ -6592,10 +7617,13 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
     });
 
     function handlePostAreaClick(event) {
-      const item = (() => {
-        const postId = event.target.closest('[data-post-id]')?.dataset.postId;
-        return postId ? findFeedItem(postId) : null;
-      })();
+      const avatar = event.target.closest('[data-open-post-profile]');
+      if (avatar) {
+        const id = avatar.dataset.openPostProfile;
+        if (id === 'me') openProfilePage();
+        else openContactProfile(id);
+        return;
+      }
       const likeBtn = event.target.closest('[data-like-post]');
       if (likeBtn) {
         const target = findFeedItem(likeBtn.dataset.likePost);
@@ -6658,7 +7686,7 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
       }
     }
 
-    [els.feedList, els.profilePosts].forEach(container => {
+    [els.feedList, els.profilePosts, els.contactProfilePosts].forEach(container => {
       container.addEventListener('click', handlePostAreaClick);
       container.addEventListener('input', event => {
         const input = event.target.closest('[data-comment-input]');
@@ -6876,6 +7904,13 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
 
     // library
     els.addCardBtn.addEventListener('click', () => openCardDialog(null));
+    els.batchAddBtn.addEventListener('click', openBatchDialog);
+    els.voiceLibraryBtn.addEventListener('click', () => els.voiceLibraryInput.click());
+    els.voiceLibraryInput.addEventListener('change', async () => {
+      const file = els.voiceLibraryInput.files && els.voiceLibraryInput.files[0];
+      els.voiceLibraryInput.value = '';
+      if (file) await uploadVoiceCard(file);
+    });
     els.libMenu.addEventListener('click', openLibraryMenu);
     els.libSearch.addEventListener('input', () => {
       ui.libQuery = els.libSearch.value;
@@ -7012,6 +8047,17 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
       els.proactiveSwitch.classList.toggle('on');
       refreshProactiveHint();
     });
+    els.redPacketSwitch.addEventListener('click', () => {
+      els.redPacketSwitch.classList.toggle('on');
+      refreshAutoHints();
+    });
+    els.feedAutoSwitch.addEventListener('click', () => {
+      els.feedAutoSwitch.classList.toggle('on');
+      refreshAutoHints();
+    });
+    [els.redPacketMin, els.redPacketMax, els.feedAutoMin, els.feedAutoMax].forEach(input => {
+      input.addEventListener('input', refreshAutoHints);
+    });
     els.replyDelayPresets.addEventListener('click', event => {
       const btn = event.target.closest('[data-min]');
       if (!btn) return;
@@ -7052,7 +8098,43 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
     // settings
     els.railSettings.addEventListener('click', openSettings);
     els.railProfile.addEventListener('click', openProfilePage);
-    els.restoreDemoBtn.addEventListener('click', restoreDemo);
+    els.openFavoritesBtn.addEventListener('click', openFavorites);
+    els.favoritesList.addEventListener('click', event => {
+      const row = event.target.closest('[data-fav-message]');
+      if (row) openFavoriteMessage(row.dataset.favContact, row.dataset.favMessage);
+    });
+    els.uploadChatBgBtn.addEventListener('click', () => els.chatBgInput.click());
+    els.removeChatBgBtn.addEventListener('click', () => {
+      state.chatBackgroundSrc = null;
+      saveState();
+      applyChatBackground();
+      renderChatBgPreview();
+      showToast('聊天背景已移除');
+    });
+    els.chatBgInput.addEventListener('change', async () => {
+      const file = els.chatBgInput.files && els.chatBgInput.files[0];
+      els.chatBgInput.value = '';
+      if (!file || !file.type.startsWith('image/') || file.size > 10 * 1024 * 1024) {
+        showToast('请选择 10MB 以内的图片', 'warn');
+        return;
+      }
+      try {
+        state.chatBackgroundSrc = await compressAlbumImage(file);
+        saveState();
+        applyChatBackground();
+        renderChatBgPreview();
+        showToast('聊天背景已更新');
+      } catch (err) {
+        showToast('背景图片处理失败', 'warn');
+      }
+    });
+    els.exportBackupBtn.addEventListener('click', exportBackup);
+    els.importBackupBtn.addEventListener('click', () => els.backupImportInput.click());
+    els.backupImportInput.addEventListener('change', () => {
+      const file = els.backupImportInput.files && els.backupImportInput.files[0];
+      els.backupImportInput.value = '';
+      if (file) importBackupFile(file);
+    });
     els.clearAllBtn.addEventListener('click', clearAllData);
     $$('.theme-choice').forEach(btn => {
       btn.addEventListener('click', () => applyTheme(btn.dataset.themeChoice, { persist:true, announce:true }));
@@ -7111,7 +8193,7 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
       const closeBtn = event.target.closest('[data-close-dialog]');
       if (closeBtn) closeDialog(document.getElementById(closeBtn.dataset.closeDialog));
     });
-    [els.contactDialog, els.cardDialog, els.categoryDialog, els.batchDialog, els.replySettingsDialog, els.postComposerDialog, els.profileEditDialog, els.albumDialog, els.redPacketDialog, els.confirmDialog, els.settingsDialog].forEach(dialog => {
+    [els.contactDialog, els.cardDialog, els.categoryDialog, els.batchDialog, els.replySettingsDialog, els.postComposerDialog, els.profileEditDialog, els.albumDialog, els.redPacketDialog, els.confirmDialog, els.settingsDialog, els.favoritesDialog].forEach(dialog => {
       dialog.addEventListener('click', event => {
         if (event.target === dialog) closeDialog(dialog);
       });
@@ -7164,6 +8246,9 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
     setTimeout(autoReplyTick, 260);
     resizeComposer();
     updateSendState();
+    if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
   }
 
   function importBatchCards() {

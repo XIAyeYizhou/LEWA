@@ -1,4 +1,4 @@
-# 字卡 · X 的 GitHub Pages 发布说明
+﻿# Soul·X 的 GitHub Pages 发布说明
 
 ## 为什么之前会 404
 
@@ -9,7 +9,7 @@ GitHub Pages 默认只把发布目录里的 **`index.html`** 当作首页。
 - `https://你的用户名.github.io/仓库名/` 找不到 `index.html` → **404**
 - 只有访问 `https://你的用户名.github.io/仓库名/x-card-chat.html` 才能打开文件
 
-本文件夹里的 `index.html` 就是 `x-card-chat.html` 的完整副本，专用于发布。页面是单文件、无外部依赖，直接托管即可。
+本文件夹里的 `index.html` 就是 `x-card-chat.html` 的完整副本，专用于发布。页面主体是单文件，图标、manifest 和 Service Worker 只用于“添加到手机桌面”，缺少它们页面也能正常聊天。
 
 ---
 
@@ -18,6 +18,11 @@ GitHub Pages 默认只把发布目录里的 **`index.html`** 当作首页。
 1. 在 GitHub 新建一个 **Public** 仓库，例如 `x-card-chat`。
 2. 上传本文件夹里的：
    - `index.html`
+   - `icon-192.png`
+   - `icon-512.png`
+   - `apple-touch-icon.png`
+   - `manifest.webmanifest`
+   - `sw.js`
    - `.nojekyll`（可选，但建议一起上传）
 3. 进入仓库 **Settings → Pages**：
    - Source：**Deploy from a branch**
@@ -35,7 +40,7 @@ GitHub Pages 默认只把发布目录里的 **`index.html`** 当作首页。
 如果仓库根目录已经有一个别的 `index.html`：
 
 1. 在仓库根目录新建文件夹 `x-card-chat`
-2. 把本文件夹里的 `index.html` 和 `.nojekyll` 上传到 `x-card-chat/` 里面
+2. 把本文件夹里的 `index.html`、全部图标、`manifest.webmanifest`、`sw.js` 和 `.nojekyll` 上传到 `x-card-chat/` 里面
 3. 访问：`https://你的用户名.github.io/仓库名/x-card-chat/`
 
 这样原来的根首页不会被覆盖。
@@ -64,12 +69,31 @@ Pages 的 Folder 保持 **/docs**，访问仓库根地址即可。
 
 ---
 
+## 添加到手机桌面
+
+页面已经带好：
+
+- `manifest.webmanifest`
+- `icon-192.png`
+- `icon-512.png`
+- `apple-touch-icon.png`
+- `sw.js`（只用于满足安装条件，不缓存页面）
+
+**iPhone / iPad**：用 Safari 打开网址 → 分享 → **添加到主屏幕**。
+
+**Android Chrome**：打开网址 → 菜单 → **添加到主屏幕 / 安装应用**。
+
+如果只上传 `index.html`，聊天仍能用，但桌面图标会缺失。
+
+---
+
 ## 更新页面
 
-以后改了 `x-card-chat.html`，重新复制到发布位置：
+以后改了 `x-card-chat.html`，重新同步发布目录：
 
 ```powershell
 Copy-Item -LiteralPath .\x-card-chat.html -Destination .\x-card-pages\index.html -Force
+Copy-Item -LiteralPath .\icon-192.png,.\icon-512.png,.\apple-touch-icon.png,.\manifest.webmanifest,.\sw.js -Destination .\x-card-pages -Force
 ```
 
-然后重新上传 `index.html`。
+然后重新上传 `x-card-pages` 里的文件。
