@@ -95,6 +95,7 @@ svg.icon.fill{fill:currentColor;stroke:none}
 
 /* ============ layout shell ============ */
 .app{
+  height:100vh;
   height:100dvh;
   display:grid;
   grid-template-columns:var(--rail) var(--inbox) minmax(0,1fr) var(--lib);
@@ -543,6 +544,7 @@ html[data-theme="light"] .tool-ico{background:#fff}
   display:flex;align-items:center;gap:8px;padding:12px 12px 6px 16px;
 }
 .picker-head h3{font-size:15px;font-weight:800;flex:1}
+.picker-contact-name{font-size:10.5px;font-weight:650;color:var(--blue);margin-left:3px}
 .picker-head .icon-btn{width:32px;height:32px}
 .picker-head .icon-btn .icon{width:17px;height:17px}
 .picker-search{padding:4px 14px 8px}
@@ -1685,6 +1687,8 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
     display:flex;position:fixed;top:0;right:0;bottom:0;
     width:min(92vw,390px);z-index:130;border-left:1px solid #3a4046;
     box-shadow:-20px 0 70px rgba(0,0,0,.55);animation:drawerIn .2s ease;
+    padding-top:constant(safe-area-inset-top);
+    padding-top:env(safe-area-inset-top);
   }
   .library.open .lib-close{display:grid}
   .lib-mobile-btn{display:grid !important}
@@ -1699,16 +1703,23 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
 }
 @media (max-width:800px){
   :root{--rail:0px;--inbox:0px;--lib:0px}
-  .app{grid-template-columns:minmax(0,1fr);height:100dvh}
+  .app{
+    grid-template-columns:minmax(0,1fr);
+    height:100vh;
+    height:100dvh;
+    padding-top:constant(safe-area-inset-top);
+    padding-top:env(safe-area-inset-top);
+  }
   .rail{display:none}
   .inbox{display:none}
   .inbox.open{
     display:flex;position:fixed;top:0;left:0;bottom:0;
     width:min(90vw,370px);z-index:130;border-right:1px solid #3a4046;
     box-shadow:20px 0 70px rgba(0,0,0,.55);animation:drawerInLeft .2s ease;
+    padding-top:constant(safe-area-inset-top);
+    padding-top:env(safe-area-inset-top);
   }
   .inbox.open .inbox-close{display:grid}
-  .chat{height:100dvh}
   .chat-head{min-height:60px;padding:5px 10px;gap:7px}
   .chat-head .back-btn{display:grid}
   .chat-head .avatar.md{width:36px;height:36px;font-size:14px}
@@ -1788,6 +1799,22 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
 }
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important;scroll-behavior:auto !important}
+}
+@media (display-mode: standalone) {
+  .app{
+    padding-top:constant(safe-area-inset-top);
+    padding-top:env(safe-area-inset-top);
+  }
+  body::before{
+    content:"";
+    position:fixed;
+    top:0;left:0;right:0;
+    height:constant(safe-area-inset-top);
+    height:env(safe-area-inset-top);
+    background:#000;
+    z-index:9999;
+    pointer-events:none;
+  }
 }
 </style>
 </head>
@@ -1958,7 +1985,7 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
 
         <div class="popover" id="cardPicker" hidden>
           <div class="picker-head">
-            <h3>选择字卡</h3>
+            <h3>选择字卡 <span class="picker-contact-name" id="cardPickerContact"></span></h3>
             <button class="icon-btn" type="button" data-close-popover="cardPicker" aria-label="关闭">
               <svg class="icon"><use href="#i-close"></use></svg>
             </button>
@@ -3282,6 +3309,7 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
   const ui = {
     libCategory: 'all',
     libQuery: '',
+    libOwnerId: null,
     pickerCategory: 'all',
     pickerQuery: '',
     stickerTab: 'builtin',
@@ -3415,6 +3443,7 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
     cardPickerSearch: $('#cardPickerSearch'),
     cardPickerCats: $('#cardPickerCats'),
     cardPickerList: $('#cardPickerList'),
+    cardPickerContact: $('#cardPickerContact'),
     stickerPicker: $('#stickerPicker'),
     stickerTabBuiltin: $('#stickerTabBuiltin'),
     stickerTabMine: $('#stickerTabMine'),
@@ -4498,6 +4527,7 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
   function renderLibrary() {
     const contact = getContact();
     if (!contact) {
+      ui.libOwnerId = null;
       els.libSub.textContent = '先添加一位联系人';
       els.addCardBtn.disabled = true;
       els.libCount.textContent = '—';
@@ -4509,8 +4539,16 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
       </div>`;
       return;
     }
+    if (ui.libOwnerId !== contact.id) {
+      ui.libOwnerId = contact.id;
+      ui.libCategory = 'all';
+      ui.libQuery = '';
+      ui.pickerCategory = 'all';
+      ui.pickerQuery = '';
+      els.libSearch.value = '';
+    }
     els.addCardBtn.disabled = false;
-    els.libSub.textContent = `为 ${contact.name} 整理 · 自动去重`;
+    els.libSub.textContent = `${contact.name} 的独立字卡库 · 自动去重`;
     if (els.libSearch.value !== ui.libQuery) els.libSearch.value = ui.libQuery;
     renderCategoryChips();
 
@@ -4569,6 +4607,7 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
   function renderCardPicker() {
     const contact = getContact();
     if (!contact) return;
+    els.cardPickerContact.textContent = `· ${contact.name}`;
     if (ui.pickerCategory !== 'all' && !contact.categories.some(c => c.id === ui.pickerCategory)) {
       ui.pickerCategory = 'all';
     }
@@ -5313,12 +5352,12 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
     if (!contact) return;
     const snapshot = capturePostAreaFocus(els.contactProfilePosts);
     const handle = contact.handle ? `@${contact.handle}` : '本地联系人';
-    const days = Math.max(1, Math.floor((Date.now() - (Number(contact.createdAt) || Date.now())) / DAY_MS) + 1);
     els.contactProfileTopName.textContent = contact.name;
     els.contactProfileTopHandle.textContent = handle;
     els.contactProfileName.textContent = contact.name;
     els.contactProfileHandle.textContent = handle;
-    els.contactProfileBio.textContent = `认识 ${days} 天 · 背景每 1–10 天从相册随机更换`;
+    els.contactProfileBio.textContent = '';
+    els.contactProfileBio.hidden = true;
     els.contactProfileAvatar.style.cssText = `--a:${contact.colorA};--b:${contact.colorB}`;
     els.contactProfileAvatar.innerHTML = contactAvatarInner(contact);
     applyBannerStyle(els.contactProfileBanner, contact.coverSrc, contact.colorA, contact.colorB);
@@ -6407,7 +6446,9 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
   }
 
   function renderCardCatOptions() {
-    const contact = getContact();
+    const contact = ui.editor && ui.editor.contactId
+      ? state.contacts.find(item => item.id === ui.editor.contactId)
+      : getContact();
     if (!contact) return;
     if (!contact.categories.some(c => c.id === ui.cardCategoryId)) {
       ui.cardCategoryId = contact.categories[0] ? contact.categories[0].id : null;
@@ -6610,8 +6651,10 @@ html[data-theme="light"] .album-add{background:#fff;border-color:#cfd9de}
   }
 
   async function saveCard() {
-    const contact = getContact();
     const editor = ui.editor;
+    const contact = editor && editor.contactId
+      ? state.contacts.find(item => item.id === editor.contactId)
+      : getContact();
     if (!contact || !editor) return;
     if (editor.recording) {
       showToast('请先停止录音', 'warn');
